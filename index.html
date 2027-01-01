@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kan ve Kum">
-<title>Kan ve Kum • Dört Zincir • v36</title>
+<title>Kan ve Kum • Dört Zincir • v40</title>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
@@ -201,21 +201,23 @@ const roman=['I','II','III','IV'],upper=s=>s.toLocaleUpperCase('tr-TR');
 const META_KEY='kanKumMeta_v9';
 const defaultMeta=()=>({
  runs:0,totalKills:0,bestEndless:0,bestLevel:1,
- seals:0,chains:0,startWeapon:'gladius',
- camp:{hp:0,dmg:0,mag:0,luck:0},
+ chains:0,
  unlocked:['gladius']
 });
 let meta=defaultMeta();
 try{
  const raw=JSON.parse(localStorage.getItem(META_KEY));
- if(raw)meta={
-  ...defaultMeta(),...raw,
-  camp:{...defaultMeta().camp,...(raw.camp||{})},
-  unlocked:Array.isArray(raw.unlocked)&&raw.unlocked.length?raw.unlocked:['gladius']
- };
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+  for(const key of Object.keys(meta)){
+   if(key==='unlocked'){
+    if(Array.isArray(raw.unlocked)&&raw.unlocked.length)meta.unlocked=raw.unlocked;
+   }else if(Number.isFinite(raw[key]))meta[key]=raw[key]
+  }
+  if(Object.keys(raw).some(key=>!Object.hasOwn(meta,key)))saveMeta()
+ }
 }catch{}
 function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(meta))}catch{}}
-const GAME_VERSION='v1.14.0';
+const GAME_VERSION='v1.18.0';
 const SAVES_KEY='kanKumSaves_v1';
 const SAVE_COUNT=3;
 let saves=[null,null,null],saveNotice='',saveNoticeT=0;
@@ -229,7 +231,7 @@ function buildSaveData(labelTxt='OTOMATİK KAYIT'){
  return {
   ver:GAME_VERSION,label:labelTxt,ts:Date.now(),
   level,wave:max(1,wave),gameMode,endlessWave,
-  score,kills,runTime,deathCount,weaponCardIdx,pendingLevelUps,pendingWaves,
+  score,kills,runTime,deathCount,weaponCardIdx,
   owned:[...owned],
   hero:{
    hp:max(1,round(hero.hp)),max:hero.max,recharge:hero.recharge,arc:hero.arc,
@@ -263,8 +265,8 @@ function formatSaveTime(ts){
   return dd+'.'+mm+' '+hh+':'+mi;
  }catch{return ''}
 }
-function loadSaveSlot(idx){
- const s=saves[idx];if(!s)return;
+function loadSaveSlot(idx,s=saves[idx]){
+ if(!s)return;
  unlock();sound('gong');
  resetTransient();
  gameMode=s.gameMode||'campaign';endlessWave=s.endlessWave||0;
@@ -274,8 +276,6 @@ function loadSaveSlot(idx){
  weaponCardIdx=s.weaponCardIdx||0;
  score=s.score||0;kills=s.kills||0;runTime=s.runTime||0;deathCount=s.deathCount||0;
  chapterScore=score;chapterKills=kills;awardedWeapon=null;
- pendingLevelUps=Number.isSafeInteger(s.pendingLevelUps)?clamp(s.pendingLevelUps,0,max(0,(s.hero.level||1)-1)):0;
- pendingWaves=Number.isSafeInteger(s.pendingWaves)?clamp(s.pendingWaves,0,3):0;
  const h=s.hero;
  hero=Object.assign(actor('hero',0,55,h.max||165,16),{
   hp:clamp(h.hp||h.max||165,1,h.max||165),trail:clamp(h.hp||h.max||165,1,h.max||165),
@@ -288,16 +288,10 @@ function loadSaveSlot(idx){
   mvx:0,mvy:0,z:0,vz:0,airCD:0,slamming:false,lean:0,squash:0,dustTimer:0,prevDx:0,prevDy:0,chill:0
  });
  restoreReserve(hero,h.reserve);
- chapterSnap={...h,reserve:hero.reserve,pendingLevelUps,pendingWaves,weaponCardIdx,loadedWave:s.wave,tracks:{...hero.tracks},owned:[...owned]};
+ chapterSnap={...h,reserve:hero.reserve,weaponCardIdx,loadedWave:s.wave,tracks:{...hero.tracks},owned:[...owned]};
  wave=max(0,(s.wave||1)-1);
  mode='play';targets=[];nextWave(true);
 }
-const CAMP_UPGRADES=[
- {id:'hp',name:'Demir Bünye',desc:'+20 başlangıç canı',max:5,costs:[20,35,55,80,115]},
- {id:'dmg',name:'Keskin İrade',desc:'+%5 başlangıç hasarı',max:5,costs:[25,45,70,100,140]},
- {id:'mag',name:'Öz Çekimi',desc:'+35 Kan Özü mıknatıs alanı',max:4,costs:[18,32,50,75]},
- {id:'luck',name:'Tanrı Lütfu',desc:'+%6 kritik şansı & nadir kart',max:4,costs:[30,50,78,110]}
-];
 const RANK_TITLES=[[0,'ESİR'],[3,'ARENACI'],[8,'GLADYATÖR'],[16,'ŞAMPİYON'],[28,'İSYAN LİDERİ'],[45,'TANRI AVCISI']];
 function currentRank(){
  const score=meta.chains*8+floor(meta.totalKills/15)+max(0,meta.bestLevel-1);
@@ -305,24 +299,9 @@ function currentRank(){
  for(let [req,t] of RANK_TITLES)if(score>=req)title=t;
  return title;
 }
-function addSeals(n,show=false){
- const amt=max(1,round(n));meta.seals+=amt;runSeals+=amt;saveMeta();
- if(show&&hero)numbers.push({x:hero.x,y:hero.y*Y-98,val:'+'+amt+' MÜHÜR',col:'#ffdf6b',life:.78,max:.78,kind:'gain',vx:0});
-}
-function buyCampUpg(id){
- const u=CAMP_UPGRADES.find(v=>v.id===id);if(!u)return;
- const lv=meta.camp[id]||0;if(lv>=u.max)return;
- const cost=u.costs[lv];if(meta.seals<cost){sound('warn');return}
- meta.seals-=cost;meta.camp[id]=lv+1;saveMeta();sound('upgrade');cheer=1
-}
-function selectStartWeapon(wid){
- if(!meta.unlocked.includes(wid)){sound('warn');return}
- meta.startWeapon=wid;saveMeta();sound('click')
-}
-function openCamp(){release();hush();previous=mode==='camp'?previous:mode;mode='camp'}
 const WEAPONS={
  gladius:{
-  id:'gladius',name:'Gladius ve Kalkan',short:'GLADİUS',cost:0,
+  id:'gladius',name:'Gladius ve Kalkan',short:'GLADİUS',
   desc:'Dengeli 4’lü kombo • Güçlü kalkan savuşturma',
   power:1,range:139,arc:1.48,force:1,parryBonus:0,poiseMult:1,
   moves:[
@@ -334,7 +313,7 @@ const WEAPONS={
   dashMove:{type:'lunge',name:'ATILMA HAMLESİ',dmg:38,cd:.27,dur:.21,reachBonus:62,width:46,push:1220,lunge:370,stun:.22,shieldPierce:.78,shake:9,freeze:.048,side:1,sound:'lunge',color:'#7ef3ff'}
  },
  axe:{
-  id:'axe',name:'Çift Balta (Labrys)',short:'LABRYS',cost:180,
+  id:'axe',name:'Çift Balta (Labrys)',short:'LABRYS',
   desc:'+%30 hasar • +%35 savurma • Geniş ağır biçmeler',
   power:1.3,range:150,arc:1.68,force:1.35,parryBonus:-.04,poiseMult:1.25,
   moves:[
@@ -346,7 +325,7 @@ const WEAPONS={
   dashMove:{type:'lunge',name:'ATILMA BİÇMESİ',dmg:46,cd:.33,dur:.24,reachBonus:44,width:56,push:1420,lunge:330,stun:.28,shieldPierce:.82,shake:11,freeze:.058,side:1,sound:'heavy',color:'#ff8e47'}
  },
  spear:{
-  id:'spear',name:'Savaş Mızrağı (Hasta)',short:'HASTA',cost:220,
+  id:'spear',name:'Savaş Mızrağı (Hasta)',short:'HASTA',
   desc:'Uzun menzil • Hızlı saplama • Yüksek kalkan delme',
   power:1.08,range:172,arc:1.25,force:1.05,parryBonus:0,poiseMult:1.0,
   moves:[
@@ -358,7 +337,7 @@ const WEAPONS={
   dashMove:{type:'lunge',name:'YILDIRIM SAPLAMA',dmg:42,cd:.24,dur:.2,reachBonus:96,width:44,push:1320,lunge:440,stun:.26,shieldPierce:.92,shake:10,freeze:.05,side:1,sound:'lunge',color:'#7ef3ff'}
  },
  flail:{
-  id:'flail',name:'Zincirli Gürz',short:'GÜRZ',cost:300,
+  id:'flail',name:'Zincirli Gürz',short:'GÜRZ',
   desc:'Çok geniş açı • +%45 denge kırma • Ağır sersemletme',
   power:1.18,range:158,arc:1.78,force:1.4,parryBonus:.02,poiseMult:1.45,
   moves:[
@@ -391,7 +370,7 @@ const RARITY_STYLE={
 const curWeapon=()=>WEAPONS[hero?.weapon||'gladius']||WEAPONS.gladius;
 let gameMode='campaign',endlessWave=0;
 let gpActive=false,gpAimX=0,gpAimY=0,gpMoveX=0,gpMoveY=0,gpPrev=[],gpAttackHeld=false,gpToast='',gpToastT=0;
-let xpOrbs=[],pendingLevelUps=0,rewardCount=0,chapterSnap=null,xpFlash=0,capstoneBanner='',capstoneT=0,strikeCount=0,hasteT=0,runSeals=0,introTimer=0,bossQuote='',bossQuoteT=0,bossSpeaker='',newChainText='',newChainT=0;
+let xpOrbs=[],chapterSnap=null,xpFlash=0,capstoneBanner='',capstoneT=0,strikeCount=0,hasteT=0,introTimer=0,bossQuote='',bossQuoteT=0,bossSpeaker='';
 const xpForLevel=lv=>round(52+(lv-1)*36+(lv-1)*(lv-1)*7);
 function spawnXpOrbs(x,y,count,valEach=6,elite=false){
  for(let i=0;i<count;i++){
@@ -415,13 +394,7 @@ function gainXp(n,showNum=false){
   if(hero.level>meta.bestLevel){meta.bestLevel=hero.level;saveMeta()}
   ring(hero.x,hero.y,175,'#ffd966',.52);burst(hero.x,hero.y,'#7ef3a8',24,310);sound('upgrade');cheer=max(cheer,.8);
   if(hero.xp<hero.xpNext)num(hero,'SEVİYE '+hero.level+'!',GOLD);
-  for(let e of alive())if(dist(e,hero)<200){const a=angle(hero,e);e.vx+=cos(a)*540;e.vy+=sin(a)*540;e.knock=.22}
-  // Apply stats now. Only the choice waits for the break between waves.
-  if(!finalDuel())pendingLevelUps++;
  }
-}
-function finalDuel(){
- return gameMode==='campaign'&&level===CHAPTERS.length-1&&wave===world.waves.length+1
 }
 function addTrackPoint(trackId){
  if(!hero||!trackId||!hero.tracks)return;
@@ -1352,11 +1325,18 @@ function dress(e){
 const easePose=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const easeOutBack=x=>{x=clamp(x,0,1);const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
 const easeInQuart=x=>{x=clamp(x,0,1);return x*x*x*x};
+function impactKey(e){
+ return e.swingType==='spin'?.11:e.swingType==='thrust'||e.swingType==='lunge'?.32:e.weapon==='axe'?.27:.235
+}
 function strikeProgress(e){
+ if(e.windup){
+  const u=clamp(1-e.windup.left/e.windup.duration,0,1);
+  return impactKey(e)*u*u
+ }
  const q=clamp(1-e.slash/(e.slashMax||.2),0,1);
- if(!e.contactPose)return q;
+ if(!e.contactPose&&!e.finalStrike)return q;
  // Begin on the impact key. Keep the original duration, progressively relaxing the grip.
- const key=e.swingType==='spin'?.11:e.swingType==='thrust'||e.swingType==='lunge'?.32:e.weapon==='axe'?.27:.235;
+ const key=impactKey(e);
  const follow=e.weapon==='spear'?1-(1-q)**1.65:e.weapon==='axe'?q*q*(2-q):e.weapon==='flail'?q+.075*sin(q*TAU):q;
  return key+(1-key)*follow
 }
@@ -2395,7 +2375,13 @@ function note(freq,to,len,vol,type='sine',rise=.006,track=fxGain,delaySec=0){
  env.connect(track);voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect();filter?.disconnect()};
  src.start(time);src.stop(time+len+.01)
 }
+const pitchRandom=seed(Date.now()|0);
+const combatSounds=new Set(['guard','reflect','fury','boom','cut','cut1','cut2','thrust','lunge','comboFinish','heavy','land','slam','hit','hurt','trap','pot']);
 function sound(k){
+ const pitch=combatSounds.has(k)?pitchRandom(.94,1.06):1;
+ playEffect(k,pitch===1?note:(a,b,...args)=>note(a*pitch,b*pitch,...args))
+}
+function playEffect(k,note){
  switch(k){
   case 'ready':note(398,813,.42,.12);break;
   case 'heal':note(461,690,.29,.11);break;
@@ -2576,7 +2562,7 @@ function aim(d){
 }
 function jump(to,dur,h,r,dmg,burn){leap={fx:hero.x,fy:hero.y,tx:to.x,ty:to.y,t:0,dur,h,r,dmg,burn};sound('jump')}
 function skill(i){
- const p=hero;if(mode!=='play'||p.scd[i]>0||leap||chain)return;
+ const p=hero;if(mode!=='play'||!skillOpen(i)||p.scd[i]>0||leap||chain)return;
  p.a=facing(p,pad.dx,pad.dy);
  (p.facingArt??=newHeading()).aimHold=.24;p.facingArt.goal+=arcDelta(p.facingArt.goal,p.a);
  if(i===0){vortex={...aim(260),t:1.1,tick:0};sound('fury')}
@@ -2588,6 +2574,7 @@ function skill(i){
  }
  if(i===2)jump(aim(300),.55,190,150,36,true);
  if(i===3){stopT=2;ring(p.x,p.y,520,'#7ef3ff',.6);sound('reflect');num(p,'ZAMAN DURDU','#7ef3ff')}
+ cancelWindup(p);
  p.scd[i]=SKILLS[i][1]*(hasPerk(20)?.88:1)*(p.skillCdr||1);
  if((p.tracks?.mistik||0)>=3){healPlayer(8);const t=alive().slice(0,2);t.forEach(e=>{bolts.push({a:p,b:e,life:.2});hit(e,round(16*p.power),angle(p,e),220,.2,false,true)})}
 }
@@ -2948,6 +2935,21 @@ function skillArt(){
 function skillBar(){
  SKILLS.forEach(([name,full,col],i)=>{
   const [x,y]=slot(i),cd=hero.scd[i],ready=cd<=0,key=gpActive?['↑','↓','←','→'][i]:String(i+1),left=ready?'':String(Math.ceil(cd));
+  if(!skillOpen(i)){
+   at(x,y);
+   if(touchUI)oval(0,0,47,47,'#120f17dc','#71594a',2);
+   else{poly([0,7,7,0,241,0,250,9,250,37,241,46,7,46,0,39],'#150e17e0','#735647',1.3);c.translate(23,22)}
+   if(touchUI)c.translate(0,-10);
+   art('M-7 -1V-6A7 7 0 0 1 7 -6V-1',null,'#cfaf79',3);
+   art('M-11 -2H11V12H-11Z','#bea273',INK,1.5);
+   oval(0,4,2.6,2.6,INK);line([0,4,0,8],INK,2);
+   if(touchUI)label('ZİNCİR '+roman[i],0,29,14,'#d1b98e','center',.2);
+   else{
+    label(name,28,0,17,'#b5a59a','left',.4);
+    label('ZİNCİR '+roman[i],211,0,15,'#d1b98e','right',.4)
+   }
+   end();return
+  }
   if(touchUI){
    oval(x,y,49,49,held('s'+i)?'#793023':'#150f19f2',ready?col:'#786158',3);
    oval(x,y,43,43,null,col+'55',1.5);
@@ -3007,8 +3009,10 @@ function shardFx(x,y,z,col,count=8,speed=220){
  }
 }
 function resetTransient(){
+ resetImpactTiming();
+ bossReward=false;waveStart=null;
  procession=null;
- pendingWaves=pendingLevelUps=rewardCount=0;choices=[];targets=[];marked=[];cardPress=null;
+ choices=[];targets=[];selectedCard=rewardFocus=-1;cardPress=null;
  release();hush();hearts=[];corpses=[];deathTime=cheer=0;enemies=[];effects=[];numbers=[];shots=[];rings=[];
  zones=[];sweeps=[];waves=[];plumes=[];impactFx=[];contactMarks=[];contactCam=null;
  afterimages=[];xpOrbs=[];xpFlash=capstoneT=0;hasteT=0;bloomPulse=punchZoom=bossAtmo=bossCinema=0;bloomX=W/2;bloomY=H/2;freeze=shakeX=shakeY=hurtTint=delay=noticeTime=hitCombo=hitComboTimer=0;combo=-1;clock=elapsed=slow=stopT=0;spellEnds=[];chainGrip=null;vortex=chain=leap=fire=null;bolts=[]
@@ -3027,9 +3031,18 @@ function main(){
  menuFocus=0;menuPointer=false;
  awardedWeapon=null;resetTransient();loadChapter(0);mode='menu';hero=null;wave=0;score=kills=runTime=deathCount=0
 }
-let weaponCardIdx=0,awardedWeapon=null;
+let weaponCardIdx=0,awardedWeapon=null,waveStart=null,bossReward=false,chainUnlocked=false,victoryGift=null;
+const bossWave=()=>gameMode==='campaign'&&wave===world.waves.length+1;
+const skillCount=()=>max(meta.chains,gameMode==='campaign'?level:0);
+const skillOpen=i=>i>=0&&i<SKILLS.length&&i<skillCount();
+const needsSkill={14:1,15:0,20:0,23:3};
+const usablePerk=id=>!(id in needsSkill)||skillOpen(needsSkill[id]);
+const legendaryIds=[12,13,14,15,23,24,25,26];
+
 function fresh(modeName='campaign'){
- gameMode=modeName;sealUsed=false;endlessWave=0;owned=[];pendingLevelUps=0;strikeCount=0;capstoneBanner='';capstoneT=0;runSeals=0;newChainText='';newChainT=0;weaponCardIdx=0;awardedWeapon=null;
+ const gift=mode==='win'&&modeName==='endless'?victoryGift:null;
+ victoryGift=null;resetCoach();
+ gameMode=modeName;sealUsed=false;endlessWave=0;owned=[];strikeCount=0;capstoneBanner='';capstoneT=0;weaponCardIdx=0;awardedWeapon=null;
  meta.runs=(meta.runs||0)+1;saveMeta();
  const w=WEAPONS.gladius;
  hero=Object.assign(actor('hero',0,0,165,16),{
@@ -3038,13 +3051,14 @@ function fresh(modeName='campaign'){
   skillCdr:1,magnet:165,tracks:{kudret:0,ceviklik:0,mistik:0}
  });
  
+ if(gift)gift.apply();
  score=kills=deathCount=runTime=0;record=best;enter(0,true)
 }
-function enter(i,heal=false,queued=0,bank=0){
- resetTransient();loadChapter(i);mode='play';awardedWeapon=null;chapterScore=score;chapterKills=kills;pendingLevelUps=queued;pendingWaves=bank;
+function enter(i,heal=false){
+ resetTransient();loadChapter(i);mode='play';awardedWeapon=null;chapterScore=score;chapterKills=kills;
  const {recharge,arc,range,force,power,crit,defy,weapon,weaponLv,level:hlv,xp,xpNext,skillCdr,magnet,tracks}=hero,hp=hero.hp;
  restoreReserve(hero,hero.reserve);
- chapterSnap={reserve:hero.reserve,pendingLevelUps,pendingWaves,weaponCardIdx,max:hero.max,recharge,arc,range,force,power,crit,defy:defy??1,weapon:weapon||'gladius',weaponLv:weaponLv||1,level:hlv||1,xp:xp||0,xpNext:xpNext||xpForLevel(1),skillCdr:skillCdr||1,magnet:magnet||165,tracks:{...(tracks||{kudret:0,ceviklik:0,mistik:0})},owned:[...owned]};
+ chapterSnap={reserve:hero.reserve,weaponCardIdx,max:hero.max,recharge,arc,range,force,power,crit,defy:defy??1,weapon:weapon||'gladius',weaponLv:weaponLv||1,level:hlv||1,xp:xp||0,xpNext:xpNext||xpForLevel(1),skillCdr:skillCdr||1,magnet:magnet||165,tracks:{...(tracks||{kudret:0,ceviklik:0,mistik:0})},owned:[...owned]};
  hero=Object.assign(actor('hero',0,55,hero.max,16),{
   reserve:chapterSnap.reserve,swapCD:0,defy:defy??1,recharge,arc,range,force,power,crit,
   weapon:weapon||'gladius',weaponLv:weaponLv||1,level:hlv||1,xp:xp||0,xpNext:xpNext||xpForLevel(1),
@@ -3055,6 +3069,11 @@ function enter(i,heal=false,queued=0,bank=0){
  wave=0;bossQuoteT=0;if(gameMode==='campaign'){introTimer=4.2;mode='intro';sound('gong')}else{nextWave();sound('gong')}
 }
 function retry(){
+ if(gameMode==='endless'){fresh('endless');return}
+ if(waveStart&&waveStart.level===level&&waveStart.wave===wave){
+  loadSaveSlot(0,{...waveStart,deathCount,runTime});return
+ }
+
  score=chapterScore;kills=chapterKills;
  if(chapterSnap){
   owned=[...chapterSnap.owned];
@@ -3065,7 +3084,7 @@ function retry(){
  }
  const snap=chapterSnap;
  weaponCardIdx=snap?.weaponCardIdx||0;
- enter(level,true,snap?.pendingLevelUps||0,snap?.pendingWaves||0);
+ enter(level,true);
  if(snap?.loadedWave>1){
   chapterSnap.loadedWave=snap.loadedWave;wave=snap.loadedWave-1;mode='play';nextWave(true)
  }
@@ -3239,6 +3258,8 @@ function drawMarcher(e){
 }
 
 function nextWave(restoring=false){
+ resetImpactTiming();
+ coach.target=null;coach.rest=coach.until=0;
  swapQueue=0;ensureReserve(hero);
  combo=-1;
  resetSeals();
@@ -3284,7 +3305,7 @@ function nextWave(restoring=false){
   }
   enemies.push(e)
  });
- if(!endless)saveToSlot(0,'OTOMATİK KAYIT');
+ if(!endless){saveToSlot(0,'OTOMATİK KAYIT');waveStart=saves[0]}
  notice='DALGA '+(endless?endlessWave:wave);
  noticeTime=waveTitleDuration;
  if(isBoss){bossSpeaker=upper(world.boss)+' • '+world.bossTitle;bossQuote=world.bossLines[0];bossQuoteT=2.35;sound('gong')}
@@ -3294,7 +3315,7 @@ function addScore(n){
  if(score>best){best=score;try{localStorage.setItem('kanKum1',String(best))}catch{}}
 }
 function finish(){
- delay=0;addScore(500*(level+1));addSeals(15+level*10);hush();sound('gong');release();shots=[];
+ delay=0;addScore(500*(level+1));hush();sound('gong');release();shots=[];
  awardedWeapon=null;
  if(level<3){
   const nextW=BOSS_WEAPON_ORDER[level+1];
@@ -3304,30 +3325,57 @@ function finish(){
    if(!meta.unlocked.includes(nextW))meta.unlocked.push(nextW);
   }
  }
- if(level+1>meta.chains){
-  meta.chains=level+1;
-  newChainText=level===3?'TÜM ZİNCİRLER KIRILDI! ÖZGÜRSÜN!':awardedWeapon?'YENİ SİLAH KAZANDINIZ: '+WEAPONS[awardedWeapon].short:'ZİNCİR '+(level+1)+'/4 KIRILDI!';
-  newChainT=4.2;saveMeta();
- }else if(awardedWeapon){
-  newChainText='YENİ SİLAH KAZANDINIZ: '+WEAPONS[awardedWeapon].short;newChainT=4.2;saveMeta();
- }
- if(level===3){
-  addSeals(50);mode='win';for(let i=0;i<11;i++)burst(rand(-585,585),rand(-280,320),GOLD,23,395)
+ chainUnlocked=level+1>meta.chains;
+ if(chainUnlocked)meta.chains=level+1;
+ saveMeta();
+ openChoice(true)
+}
+function closeBossReward(card){
+ if(level===CHAPTERS.length-1){
+  victoryGift=card;mode='win';
+  for(let i=0;i<11;i++)burst(rand(-585,585),rand(-280,320),GOLD,23,395)
  }else{
-  mode='clear';delay=4.6;healPlayer(round(hero.max*.25));
-  pendingWaves++
+  mode='clear';delay=4.6
  }
+}
+const bossBoons=[
+ {name:'Atlas’ın Omuzları',desc:'+40 azami can',desc2:'+40 can yeniler',track:'kudret',id:3,effect:p=>{p.max+=40;healPlayer(40)}},
+ {name:'Hermes’in Adımı',desc:'Atılma beklemesi −%20',desc2:'Kritik şansı +%5',track:'ceviklik',id:1,effect:p=>{p.recharge*=.8;p.crit+=.05}},
+ {name:'Hekate’nin Lütfu',desc:'Yetenek beklemesi −%18',desc2:'Hasar +%5',track:'mistik',id:20,effect:p=>{p.skillCdr*=.82;p.power*=1.05}}
+];
+for(const boon of bossBoons){
+ perks.push([boon.name,boon.desc+'  •  '+boon.desc2,boon.effect]);PERK_TRACK.push(boon.track)
+}
+const perkRune=id=>bossBoons[id-24]?.id??id;
+function legendaryOffer(){
+ const pool=legendaryIds.filter(i=>!hasPerk(i)&&usablePerk(i));
+ const hand=[];
+ const draw=ids=>{
+  const id=choose(ids);pool.splice(pool.indexOf(id),1);
+  hand.push({...makePerkCard(id),badge:'EFSANEVİ'})
+ };
+ const signature=pool.filter(id=>id<24),other=pool.filter(id=>id>=24);
+ if(signature.length)draw(signature);
+ if(other.length)draw(other);
+ while(hand.length<3&&pool.length)draw(pool);
+ // Older saves can already own every divine card.
+ const reserve=[...bossBoons];
+ while(hand.length<3){
+  const b=choose(reserve);reserve.splice(reserve.indexOf(b),1);
+  hand.push({...b,kind:'blessing',rarity:'epic',badge:'EFSANEVİ',apply:()=>{b.effect(hero);addTrackPoint(b.track)}})
+ }
+ return hand
 }
 const PERK_LINKS=[[4,7,10,19],[6,7,8,18],[8,11,21],[2,9,22],[1,10,13,17],[12,15,20,23],[16,4,7]];
 const isSynergyPerk=id=>PERK_LINKS.some(group=>group.includes(id)&&group.some(hasPerk));
 function makePerkCard(id){
  const card=perks[id],track=PERK_TRACK[id]||'kudret';
- const isGod=id>=12&&id<=15||id===23;
- const syn=isSynergyPerk(id);
+ const isGod=legendaryIds.includes(id);
+ const syn=isSynergyPerk(id),boon=bossBoons[id-24];
  const rarity=isGod?'epic':syn?'rare':'common';
  return {
   kind:'perk',id,track,rarity,synergy:syn,
-  name:card[0],desc:card[1],desc2:typeof card[2]==='string'?card[2]:'',
+  name:card[0],desc:boon?.desc||card[1],desc2:boon?boon.desc2:typeof card[2]==='string'?card[2]:'',
   apply:()=>{owned.push(id);if(typeof card[2]==='function')card[2](hero);addTrackPoint(track)}
  };
 }
@@ -3357,102 +3405,78 @@ function makeStatCard(track){
  };
  return {kind:'stat',track,...opts[track],apply:opts[track].apply};
 }
-// One hand for the whole break. Pending rewards are saved at the start of each wave.
-let pendingWaves=0,marked=[],rewardFocus=-1,rewardReady=0,confirmReady=0,cardPress=null;
-const rewardTotal=()=>pendingWaves+pendingLevelUps;
-const rewardBreak=()=>gameMode==='endless'?wave===2:wave===2||wave===world.waves.length;
+let selectedCard=-1,rewardFocus=-1,rewardReady=0,confirmReady=0,cardPress=null;
+const rewardBreak=()=>gameMode==='endless'?wave===2:[1,3,5].includes(wave);
 function completeWave(){
- delay=0;shots=[];pendingWaves++;
+ if(mode!=='play')return;
+ delay=0;shots=[];
  if(!rewardBreak()){nextWave();return}
- release();mode='perk';targets=[];marked=[];cardPress=null;
+ openChoice(false)
+}
+function openChoice(legendary){
+ bossReward=legendary;
+ release();mode='perk';targets=[];selectedCard=-1;cardPress=null;
  rewardFocus=gpActive?0:-1;
  rewardReady=confirmReady=Infinity;
- rewardCount=rewardTotal();
- offer()
+ if(legendary)choices=legendaryOffer();else offer()
 }
 function continueChapter(){
- if(mode!=='clear')return;
- const levels=pendingLevelUps,bank=pendingWaves;
- enter(level+1,false,levels,bank)
+ if(mode==='clear')enter(level+1)
 }
 function offer(){
  choices=[];
- const pool=perks.map((_,i)=>i).filter(i=>!hasPerk(i));
+ const pool=perks.map((_,i)=>i).filter(i=>!hasPerk(i)&&usablePerk(i)&&(gameMode==='endless'||!legendaryIds.includes(i)));
  const add=id=>{choices.push(makePerkCard(id));pool.splice(pool.indexOf(id),1)};
- // Keep the forge on the existing three-reward cadence.
- if(hero.weaponLv<5&&(weaponCardIdx%3)+rewardCount>=3)choices.push(makeWeaponUpgCard());
- const limit=rewardCount<=4?6:9;
- const synergy=pool.filter(id=>isSynergyPerk(id));
+ if(hero.weaponLv<5&&weaponCardIdx%3===2)choices.push(makeWeaponUpgCard());
+ const synergy=pool.filter(isSynergyPerk);
  if(synergy.length)add(choose(synergy));
- const stats=rewardCount>7||pool.length+choices.length<limit;
- const slots=stats?min(limit-3,6):limit;
- while(choices.length<slots&&pool.length)add(choose(pool));
- // Each stat has one tile. Repeated allocations stay visible as a counter.
- if(stats)for(const track of ['kudret','ceviklik','mistik'])choices.push(makeStatCard(track))
+ while(choices.length<3&&pool.length)add(choose(pool));
+ const tracks=['kudret','ceviklik','mistik'];
+ while(choices.length<3){
+  const track=choose(tracks);
+  choices.push(makeStatCard(track));tracks.splice(tracks.indexOf(track),1)
+ }
 }
 const rewardUnlocked=()=>mode==='perk'&&performance.now()>=rewardReady;
-const canConfirm=()=>rewardUnlocked()&&rewardCount>0&&marked.length===rewardCount&&performance.now()>=confirmReady;
+const canConfirm=()=>rewardUnlocked()&&!!choices[selectedCard]&&performance.now()>=confirmReady;
 function changeReward(i){
  if(!rewardUnlocked()||!choices[i])return;
- const j=marked.lastIndexOf(i),repeat=choices[i].kind==='stat';
- if(j>=0&&(!repeat||marked.length>=rewardCount))marked.splice(j,1);
- else if(marked.length<rewardCount)marked.push(i);
- else if(rewardCount===1)marked[0]=i;
- else return;
+ selectedCard=selectedCard===i?-1:i;
  rewardFocus=i;confirmReady=performance.now()+220;sound('click')
 }
 function undoReward(){
- if(!rewardUnlocked()||!marked.length)return;
- rewardFocus=marked.pop();confirmReady=Infinity;sound('click')
+ if(!rewardUnlocked()||selectedCard<0)return;
+ rewardFocus=selectedCard;selectedCard=-1;confirmReady=Infinity;sound('click')
 }
 function confirmRewards(){
  if(!canConfirm())return;
- const cards=marked.map(i=>choices[i]);
- if(cards.some(card=>!card))return;
+ const card=choices[selectedCard];
  rewardReady=confirmReady=Infinity;cardPress=null;
- choices=[];targets=[];marked=[];rewardFocus=-1;
- weaponCardIdx+=rewardCount;
- pendingWaves=pendingLevelUps=rewardCount=0;
- for(const card of cards)card.apply();
- release();sound('upgrade');mode='play';nextWave()
+ choices=[];targets=[];selectedCard=rewardFocus=-1;
+ const special=bossReward;bossReward=false;
+ if(!special)weaponCardIdx++;
+ card.apply();release();sound('upgrade');
+ if(special){closeBossReward(card);return}
+ mode='play';nextWave()
 }
 function navigateRewards(dx,dy){
  if(!rewardUnlocked())return;
- if(rewardFocus<0)rewardFocus=0;
- else if(dy){
-  const n=choices.length;
-  let i=rewardFocus;
-  do{i=(i+3*dy+3*Math.ceil(n/3))%(3*Math.ceil(n/3))}while(i>=n);
-  rewardFocus=i
- }else rewardFocus=(rewardFocus+dx+choices.length)%choices.length;
+ rewardFocus=rewardFocus<0?0:(rewardFocus+(dx||dy)+choices.length)%choices.length;
  sound('hover')
 }
-// Suggestions fill only unused slots. No hero state changes before confirmation.
 function suggestRewards(){
- if(!rewardUnlocked()||marked.length>=rewardCount)return;
- const tracks={...hero.tracks},ids=new Set(owned);
- function preview(card){
-  tracks[card.track]++;
-  if(card.kind==='perk')ids.add(card.id)
- }
- for(const i of marked)preview(choices[i]);
- while(marked.length<rewardCount){
-  let best=-1,top=-Infinity;
-  choices.forEach((card,i)=>{
-   if(card.kind!=='stat'&&marked.includes(i))return;
-   const rank=tracks[card.track];
-   let score=card.kind==='weapon_upg'?12:card.kind==='stat'?0:3;
-   if(rank===2||rank===5)score+=2;
-   if(card.kind==='perk'&&PERK_LINKS.some(g=>g.includes(card.id)&&g.some(id=>ids.has(id))))score+=2;
-   if(card.rarity==='epic')score++;
-   if(hero.hp<hero.max*.55&&(card.id===3||card.kind==='stat'&&card.track==='mistik'))score+=3;
-   if(card.kind==='stat')score-=marked.filter(v=>v===i).length;
-   if(score>top){top=score;best=i}
-  });
-  if(best<0)break;
-  marked.push(best);preview(choices[best])
- }
- confirmReady=performance.now()+300;sound('click')
+ if(!rewardUnlocked()||selectedCard>=0)return;
+ let best=0,top=-Infinity;
+ choices.forEach((card,i)=>{
+  const rank=hero.tracks[card.track];
+  let score=card.kind==='weapon_upg'?12:card.kind==='stat'?0:3;
+  if(rank===2||rank===5)score+=2;
+  if(card.synergy)score+=2;
+  if(card.rarity==='epic')score++;
+  if(hero.hp<hero.max*.55&&(card.id===3||card.kind==='stat'&&card.track==='mistik'))score+=3;
+  if(score>top){top=score;best=i}
+ });
+ changeReward(best)
 }
 function burst(x,y,col,count=11,speed=185,a=0,spread=PI){
  for(let i=0;i<count;i++){
@@ -3522,19 +3546,70 @@ function facing(p,x,y){
  }
  return atan2((mouse.y-py(p.y)+35*zoom/K)/Y,mouse.x-px(p.x))
 }
+let coach;
+function resetCoach(){
+ coach={parries:0,guards:0,openings:0,until:0,rest:0,target:null,kind:''}
+}
+resetCoach();
+function meleeThreat(e){
+ const o=e.action;
+ if(!o?.blockable||e.wind<=0||e.stun>0||e.broken>0||e.knock>0||e.spawn>0||e.hp<=0||e.arrival||e.z>0)return false;
+ return o.type==='line'?onLine(e,e.a,o.len,o.width):
+  o.type==='arc'&&dist(e,hero)<o.len+6&&cos(angle(e,hero)-e.a)>cos(o.width)
+}
+function coachTick(dt){
+ const h=coach;
+ h.until=max(0,h.until-dt);h.rest=max(0,h.rest-dt);
+ if(noticeTime>0||bossQuoteT>0||stopT>0||hero.spin>0||hero.dash>0||hero.hp<=0){h.target=null;return}
+ if(!h.target&&h.guards>=2&&h.openings>=2&&h.parries>=4)return;
+ const near=enemies.filter(e=>e.hp>0&&!e.arrival&&e.spawn<=0&&dist(e,hero)<215);
+ const danger=hero.blockWait<=0&&(h.parries<4||h.kind==='parry'&&h.target)?near.filter(meleeThreat).sort((a,b)=>a.wind-b.wind)[0]:null;
+ if(danger&&(h.kind==='parry'&&h.target===danger||h.parries<4&&!danger.action.taught&&(h.rest<=1.2||h.kind==='guard'))){
+  if(!danger.action.taught){danger.action.taught=true;h.parries++}
+  h.kind='parry';h.target=danger;h.until=danger.wind;h.rest=3.6;return
+ }
+ if(h.kind==='parry'&&h.target&&!meleeThreat(h.target))h.target=null;
+ if(h.target&&(!near.includes(h.target)||h.until<=0))h.target=null;
+ const opening=near.find(e=>!e.boss&&e.open>.5&&!e.taughtOpen);
+ if(opening&&h.openings<2&&(!h.target||h.kind==='guard')){
+  opening.taughtOpen=true;h.kind='open';h.target=opening;h.openings++;h.until=min(1.65,opening.open);h.rest=5;return
+ }
+ if(h.target||h.rest>0||h.guards>=2||near.some(e=>e.wind>0))return;
+ const guarded=near.find(e=>!e.boss&&!(e.open>0)&&e.wind<=0&&!e.taughtGuard);
+ if(guarded){guarded.taughtGuard=true;h.kind='guard';h.target=guarded;h.until=1.9;h.rest=3.1;h.guards++}
+}
+function coachArt(){
+ const {target:e,kind,until}=coach;
+ if(!e||until<=0||e.hp<=0||noticeTime>0||capstoneT>0||stopT>0)return;
+ const key=touchUI?'':(gpActive?padName(4):'Q')+'  •  ';
+ const parry=kind==='parry',open=kind==='open';
+ if(parry&&(!meleeThreat(e)||hero.blockWait>0)||open&&!(e.open>0)||kind==='guard'&&(e.open>0||e.wind>0))return;
+ const now=parry&&e.wind<=.21+(curWeapon().parryBonus||0)+(hasPerk(6)?.1:0);
+ const text=parry?(now?key+'ŞİMDİ SAVUŞTUR':key+'DÜŞMANA DÖN') :
+  open?'GARD AÇIK  •  ŞİMDİ SALDIR':'GARDI KIRMAK İÇİN SAVUŞTUR';
+ const col=open?'#86ffdb':now?'#fff9c1':'#ffd270';
+ const x=clamp(px(hero.x),335,1100),y=py(hero.y)>540?py(hero.y)-171:max(180,py(hero.y)+65);
+ at(x,y);
+ if(!parry)c.globalAlpha=min(1,until*4);
+ const w=parry?165:210;
+ poly([-w,-19,w,-19,w-9,19,9,19,0,25,-9,19,-w+9,19],now?'#8f4116f5':'#140d18ed',col,1.6);
+ label(text,0,0,20,col,'center',.45,2);
+ if(parry)bar(-w+13,14,2*w-26,3,clamp(1-e.wind/e.action.time,0,1),GOLD);
+ end()
+}
 function parry(){
  if(mode!=='play'||hero.hp<=0)return;
  if(hero.blockWait>0||hero.dash>0||hero.spin>0){
   if(max(hero.blockWait,hero.dash,hero.spin)<=.1)guardQueue=.11;
   return
  }
- guardQueue=0;
+ cancelWindup(hero);guardQueue=0;
  hero.block=.21+(curWeapon().parryBonus||0)+(hasPerk(6)?.1:0);hero.blockWait=.78*max(.55,hero.skillCdr||1);
  hero.a=facing(hero,pad.dx,pad.dy);hero.slash=0;sound('guard')
 }
 function deflect(a){
  if(mode!=='play'||hero.block<=0||hero.hp<=0||cos(a+PI-hero.a)<cos(shieldHalfAngle))return false;
- hero.parryAt=clock;hero.block=0;addRage(24);
+ coach.parries=5;coach.target=null;hero.parryAt=clock;hero.block=0;addRage(24);
  if(hasPerk(7))hero.guaranteed=1.4;
  ring(hero.x,hero.y,106,'#fff2ad');burst(hero.x,hero.y,CREAM,20,360,a+PI,1.6);hitSparks(hero.x+cos(hero.a)*34,hero.y+sin(hero.a)*34,a+PI,12,'#fff3a8',28);parryBurstFx(hero.x+cos(hero.a)*34,hero.y+sin(hero.a)*34,a);pulseBloom(hero.x,hero.y,.38,'#ffe899');
  if(hasPerk(18)){ring(hero.x,hero.y,210,'#9eeeff',.45);for(let e of alive())if(dist(e,hero)<210){
@@ -3549,7 +3624,7 @@ function deflect(a){
 function fury(){
  const p=hero;
  if(mode!=='play'||p.rage<100||p.dash>0)return;
- p.rage=0;p.spin=.52;p.safe=max(p.safe,.61);p.slash=0;p.block=0;p.cd=.52;
+ cancelWindup(p);p.rage=0;p.spin=.52;p.safe=max(p.safe,.61);p.slash=0;p.block=0;p.cd=.52;
  let r=270+(p.range-139)*2;
  p.spinRadius=r;cheer=1;freeze=.058;punchZoom=max(punchZoom,.022);ring(p.x,p.y,r,GOLD,.56);jolt(p.a+.51,15);
  burst(p.x,p.y,GOLD,51,479);sound('fury');
@@ -3579,7 +3654,7 @@ function harm(n,a,push=175,canBlock=true,fromBoss=false){
   ring(hero.x,hero.y,210,GOLD,.65);num(hero,'KADERİ REDDETTİN!',GOLD);sound('fury');
   for(let e of alive())if(dist(e,hero)<220){const ka=angle(hero,e);e.vx+=cos(ka)*620;e.vy+=sin(ka)*620;e.knock=.28}
  }
- if(hero.hp<=0){mode='dying';deathTime=0;deathHeight=hero.z||0;deathCount++;release();hush();
+ if(hero.hp<=0){resetImpactTiming();mode='dying';deathTime=0;deathHeight=hero.z||0;deathCount++;release();hush();
   hero.side=abs(hero.x)>RX*.8?(hero.x>0?-1:1):(cos(a)<0?-1:1);
   hero.dash=hero.squash=hero.hitSnap=hero.vz=0;hero.slamming=false;
   freeze=slow=shakeX=shakeY=punchZoom=0;hero.slash=hero.spin=hero.block=0;hero.move=0;stain(hero,'#851920',35)}
@@ -3689,7 +3764,6 @@ function hit(e,n,a,push=0,stun=0,crit=false,byPlayer=false,finishing=false,conta
    const xpVal=e.boss?18+level*5:e.elite?12+level*3:7+level*2;
    spawnXpOrbs(e.x,e.y,xpCount,xpVal,!!e.elite);
    if(e.elite&&random()<.55)hearts.push({x:e.x,y:e.y,phase:rand(0,TAU)});
-    addSeals(e.boss?36+level*12:e.elite?5+level*2:1,e.boss||e.elite);
     addScore(e.boss?1200:e.elite?240+level*60:100+level*35);kills++;meta.totalKills=(meta.totalKills||0)+1;saveMeta();cheer=1;
    sound('coin');
    if(hasPerk(11))addRage(5)
@@ -3708,7 +3782,10 @@ function hit(e,n,a,push=0,stun=0,crit=false,byPlayer=false,finishing=false,conta
   if(e.k==='imp')dropZone(e.x,e.y,{r:48,life:1.3,dmg:round(4*(e.dmgMult||1)),tick:.55,kind:'lava',src:e});
   stain(e,level===3?'#45094e':'#801824',e.boss?44:23);
   burst(e.x,e.y,world.trim,e.boss?58:18,340);ring(e.x,e.y,82,CREAM);
-  if(e.boss){freeze=.055;jolt(a,16);pulseBloom(e.x,e.y,.50,world.trim);shots=[];sweeps=[];waves=[];zones=[];for(let o of enemies)if(o!==e&&o.hp>0){o.hp=0;burst(o.x,o.y,world.trim,15,260)}}
+  // All simultaneous kills share one additional pause, after weapon contact.
+  if(!e.boss&&mode==='play'&&(e.k!=='imp'||e.tagged))killStop=KILL_STOP;
+  if(e.boss){freeze=max(freeze,.055);jolt(a,16);pulseBloom(e.x,e.y,.50,world.trim);shots=[];sweeps=[];waves=[];zones=[];for(let o of enemies)if(o!==e&&o.hp>0){o.hp=0;burst(o.x,o.y,world.trim,15,260)}}
+  if(mode==='play'&&!enemies.some(other=>other.hp>0))lastSlow=LAST_SLOW;
  }
 }
 function smash(p){
@@ -3881,8 +3958,14 @@ const contactStyle={
  axe:{stop:.067,life:.252,kick:11,zoom:.02,recoil:15,rumble:[117,.74,.24],pal:['#7c130b','#f03815','#ff993e','#fff2bf']}
 };
 let contactTime=0,contactCam=null,contactMarks=[];
+const KILL_STOP=.030, LAST_SLOW=.30;
+let killStop=0,lastSlow=0;
+function resetImpactTiming(){
+ killStop=lastSlow=0;
+ if(hero)cancelWindup(hero)
+}
 function weaponSound(w,landed,metal,final,crit,side){
- const pitch=(side<0?1.084:.98)*(final?.82:1),gain=(final?1.17:crit?1.08:1);
+ const pitch=(side<0?1.084:.98)*(final?.82:1)*pitchRandom(.94,1.06),gain=(final?1.17:crit?1.08:1);
  const tap=(a,b,t,v,type='noise',delay=0)=>note(a*pitch,b*pitch,t,v*gain,type,.002,fxGain,delay);
  if(!landed){
   if(w==='spear')tap(3600,620,.113,.22);
@@ -3998,7 +4081,24 @@ function paintContact(b){
  oval(0,0,8*q,6*q,tip);end()
 }
 
+function cancelWindup(p){
+ if(!p?.windup)return;
+ p.windup=null;p.slash=0;p.finalStrike=false;p.contactPose=false;combo=-1
+}
+function tickWindup(p,dt){
+ const w=p.windup;
+ if(!w)return;
+ if(p.hp<=0||p.slash<=0||p.block>0||p.spin>0||p.z>0||p.weapon!==w.weapon||
+    (dashQueue>0&&p.wait<=0)){cancelWindup(p);return}
+ w.left-=dt;
+ if(w.left>1e-7)return;
+ p.windup=null;
+ // Keep the original attack cadence and start the follow-through on contact.
+ p.slashMax=p.slash;
+ resolveSwing(p,w.move,false,true)
+}
 function swing(swapping=false){
+ if(hero.windup)return;
  let p=hero,a=p.a;
  const isDashStrike=p.dash>0||p.dashAttack>0;
  let move;
@@ -4028,8 +4128,19 @@ function swing(swapping=false){
  if(swapping)p.swapName=move.name;
  p.finalStrike=comboEnd;
  p.side=isSpin?(p.form==='wheel'?-1:1):move.side;
+ buffered=0;p.contactBeat=null;p.contactPose=false;
+ if(comboEnd){
+  const duration=(p.weapon==='axe'||p.weapon==='flail'?9:8)*STEP;
+  p.windup={move,weapon:p.weapon,duration,left:duration};
+  return
+ }
+ resolveSwing(p,move,isDashStrike,false)
+}
+function resolveSwing(p,move,isDashStrike,comboEnd){
+ const {swingA:a,swingArc:arc,swingWidth:width,reach}=p;
+ const isLine=move.type==='thrust'||move.type==='lunge',isSpin=move.type==='spin';
  const stepPower=isDashStrike?1:COMBO_POWER[combo];
- p.vx+=cos(a)*move.lunge;p.vy+=sin(a)*move.lunge;buffered=0;p.contactBeat=null;weaponSound(p.weapon,false,false,false,false,p.side);
+ p.vx+=cos(a)*move.lunge;p.vy+=sin(a)*move.lunge;weaponSound(p.weapon,false,false,false,false,p.side);
  if(isSpin){ring(p.x,p.y,reach,'#ff9b2a',.28);burst(p.x,p.y,'#ff7f2a',18,320,a,PI);for(let i=0;i<6;i++){const da=i*TAU/6;puffFx(p.x+cos(da)*46,p.y+sin(da)*46,world.light,1.15,cos(da)*155,sin(da)*155)}cheer=max(cheer,.45)}
  else if(isLine){burst(p.x+cos(a)*28,p.y+sin(a)*28,move.color,12,260,a,.28);puffFx(p.x-cos(a)*16,p.y-sin(a)*16,world.light,1.1,-cos(a)*115,-sin(a)*115)}
  const inside=e=>{
@@ -4215,7 +4326,7 @@ function movePlayer(dt){
  if(xpFlash>0)xpFlash-=dt;
  if(capstoneT>0)capstoneT-=dt;
  if(bossQuoteT>0)bossQuoteT-=dt;
- if(newChainT>0)newChainT-=dt;
+
 
  // Jump / Leap input (cancels walk or swing recovery)
  if(jumpQueue>0&&p.z<=0&&p.airCD<=0&&p.spin<=0){
@@ -4239,6 +4350,7 @@ function movePlayer(dt){
   }
  }
 
+ tickWindup(p,dt);
  tickSwap(p,dt);
  // Dash input (cancels swing recovery & retains fluid momentum)
  if(dashQueue>0&&p.wait<=0&&p.spin<=0){
@@ -4859,14 +4971,20 @@ function tickHazards(dt){
 function update(dt){
  if(mode==='codex'){bookTime+=dt;clock+=dt;return}
  if(mode==='intro'){if((introTimer-=dt)<=0){mode='play';nextWave()}return}
- if(mode==='settings'||mode==='pause'||mode==='help'||mode==='perk'||mode==='dead'||mode==='camp')return;
+ if(mode==='settings'||mode==='pause'||mode==='help'||mode==='perk'||mode==='dead')return;
  if(mode==='play'){
   contactTime+=dt;noticeTime=max(0,noticeTime-dt);
   if(contactMarks.length)contactMarks=contactMarks.filter(b=>contactTime-b.start<b.s.life)
  }
  if(mode==='dying')freeze=slow=shakeX=shakeY=punchZoom=0;
+ if(killStop>0){freeze=max(0,freeze)+killStop;killStop=0}
  if(freeze>0){freeze-=dt;return}
- if(slow>0){slow-=dt;dt*=.4}
+ // Run the last-enemy accent in real time, easing out without multiplying other slow effects.
+ if(lastSlow>0){
+  const rate=.32+.68*easePose((1-lastSlow/LAST_SLOW-.32)/.68);
+  lastSlow=max(0,lastSlow-dt);
+  if(slow>0){slow-=dt;dt*=min(rate,.4)}else dt*=rate
+ }else if(slow>0){slow-=dt;dt*=.4}
  clock+=dt;if(mode==='menu'||mode==='playmenu'||mode==='load'||!hero)return;
  cheer=max(0,cheer-dt*1.14);
  for(let g of afterimages)g.life-=dt;afterimages=afterimages.filter(g=>g.life>0);
@@ -5011,6 +5129,7 @@ function update(dt){
  }
  shots=shots.filter(s=>s.life>0);enemies=enemies.filter(e=>e.hp>0);
  if(mode!=='play')return;
+ coachTick(dt);
  if(!enemies.length){
   if(!delay)delay=wave===3?.7:.97;
   if((delay-=dt)<=0){
@@ -5829,7 +5948,7 @@ function fightingPose(e,q){
  if(!(e.slash>0)||e.spin>0||!e.form)return null;
  const [torso,hips,lean,sink,step,hand,finish,reach,shield,pitch,endPitch,arc]=strikeForms[e.form];
  const heavy=e.weapon==='axe',spin=e.swingType==='spin',sign=e.side;
- const impact=spin?.11:e.swingType==='thrust'||e.swingType==='lunge'?.32:heavy?.27:.235;
+ const impact=impactKey(e);
  const snap=easePose(q/impact),follow=easePose((q-impact)/(heavy?.34:.29));
  const settle=1-easePose((q-(spin?.72:heavy?.6:.51))/(spin?.28:heavy?.40:.49));
  const force=snap*settle,coil=sin(PI*clamp(q/impact,0,1)),shift=follow*settle;
@@ -5918,7 +6037,7 @@ function playerArm(R,a,s,near){
   const lag=flailAngle(R);
   const tx=w==='flail'?23*sin(lag)+21*sin(lag*1.43):0;
   const ty=w==='flail'?-34-23*cos(lag)-21*cos(lag*1.43):-len;
-  if((e.slash>0||e.spin>0)&&!thrust){
+  if(!e.windup&&(e.slash>0||e.spin>0)&&!thrust){
    c.save();if(e.spin<=0)c.globalAlpha=1-easePose((R.q-.48)/.44);
    const dirS=e.side||1;
    const smearR=len*(w==='spear'?.8:.9);
@@ -6604,7 +6723,7 @@ function slashArt(){
   }
   end()
  }
- if(p.slash<=0)return;
+ if(p.slash<=0||p.windup)return;
  const q=strikeProgress(p),r=p.reach,a=p.swingArc,t=p.swingType||'slash';
  const pose=fightingPose(p,q);
  const height=clamp(34-(pose?.hand||0)*.84-(pose?.bob||0)*.48,16,64);
@@ -7337,7 +7456,6 @@ function hud(){
  label((touchUI?'':gpActive?'['+padName(6)+'] ':'[E] ')+(p.rage>=100?'HAZIR':'ÖFKE'),314,91,19,p.rage>=100?GOLD:CREAM,'left',1,4);
  bar(92,109,211,11,p.xp/p.xpNext,xpFlash>0?'#c4ffdb':'#4de896');
  label('SV.'+p.level+'  ('+p.xp+'/'+p.xpNext+')',314,114,15,'#7ef3a8','left',0,3);
- if(rewardTotal()>0)label(rewardTotal()+' KART BİRİKTİ',314,133,14,'#ffe499','left',.35,3);
  if((p.chill||0)>0){
   bar(92,130,150,6,clamp(p.chill/2.6,0,1),'#7ef3ff');
   label('ÜŞÜME',254,132,13,'#9eeeff','left',1,3)
@@ -7348,7 +7466,7 @@ function hud(){
 
  skillBar();
  owned.forEach((id,i)=>{
-  const x=44+37*(i%11),y=163+37*floor(i/11),tint=TRACKS[PERK_TRACK[id]].col;sealIcon(x,y,17,tint);rune(id,x,y,.68,tint);
+  const x=44+37*(i%11),y=163+37*floor(i/11),tint=TRACKS[PERK_TRACK[id]].col;sealIcon(x,y,17,tint);rune(perkRune(id),x,y,.68,tint);
   if(!touchUI&&within(x,y,32,32))label(perks[id][0],40,274,22,CREAM,'left',.3,5)
  });
  label('SKOR   '+score,1160,30,25,CREAM,'right',1,4);
@@ -7414,15 +7532,9 @@ function hud(){
   label(bossQuote,720,678,22,CREAM,'center',.5);
   c.globalAlpha=1
  }
- if(newChainT>0){
-  c.globalAlpha=min(1,newChainT*2);
-  brush(720,262,680,46,'#2b1815ec');
-  label(newChainText,720,261,19,'#ffdf6b','center',1);
-  c.globalAlpha=1
- }
  if(noticeTime>0)drawWaveTitle();
  if(mode==='play'){
-  swapHud(p);
+  coachArt();swapHud(p);
   utility(1216,'pause',pause);
   if(touchUI){touchArt();return}
   if(gpActive)return
@@ -7441,53 +7553,6 @@ function divider(y){
   at(720,y,0,dir,1);poly([14,0,186,-1,225,0,186,1],GOLD);end()
  }
  poly([720,y-6,726,y,720,y+6,714,y],GOLD)
-}
-function campPanel(){
- rect(0,0,W,H,'#120b12ec');
- label('GLADYATÖR KAMPI',720,86,52,CREAM,'center',3);
- label('RÜTBE: '+currentRank()+'   •   KAN MÜHRÜ: '+meta.seals+' ◈   •   KIRILAN ZİNCİR: '+meta.chains+' / 4',720,136,20,GOLD,'center',1.5);
- divider(164);
-
- // Sol panel: Başlangıç Silahları
- label('BAŞLANGIÇ SİLAHI',410,206,24,CREAM,'center',2);
- WEAPON_IDS.forEach((id,i)=>{
-  const w=WEAPONS[id],y=268+i*78,unlocked=meta.unlocked.includes(id),selected=meta.startWeapon===id;
-  const over=target(410,y,450,62,()=>selectStartWeapon(id));
-  poly([192,y-29,628,y-29,622,y+29,186,y+29],selected?'#5c231c':unlocked?(over?'#3b1c20':'#24161ee8'):'#1a1318cc',selected?GOLD:unlocked?'#9c6c4a':'#4a3a40',selected?3:2);
-  label(upper(w.name),215,y-9,21,selected?GOLD:unlocked?CREAM:'#7c6b70','left',.5);
-  const reqText=i===1?'I. Zincir':i===2?'II. Zincir':i===3?'III. Zincir':'';
-  label(unlocked?w.desc:reqText+' kırıldığında açılır',215,y+13,14,unlocked?'#e3bd94':'#7c6b70','left',.2);
-  if(selected)label('SEÇİLİ',600,y,16,GOLD,'right',1);
-  else if(!unlocked)label('KİLİTLİ',600,y,15,'#886f73','right',1);
- });
-
- // Sağ panel: Kalıcı Kan Mührü Gelişimleri
- label('KALICI GELİŞİM',1020,206,24,CREAM,'center',2);
- CAMP_UPGRADES.forEach((u,i)=>{
-  const y=268+i*78,lv=meta.camp[u.id]||0,maxed=lv>=u.max,cost=maxed?0:u.costs[lv];
-  poly([792,y-29,1248,y-29,1160,y+29,786,y+29],'#24161ee8','#8f5e42',2);
-  label(u.name,812,y-9,21,CREAM,'left',.5);
-  label(u.desc,812,y+13,14,'#e3bd94','left',.2);
-  for(let j=0;j<u.max;j++)rect(1025+j*16,y-14,11,10,j<lv?GOLD:'#3d272c');
-  const can=!maxed&&meta.seals>=cost,over=target(1170,y,126,38,()=>buyCampUpg(u.id));
-  poly([1110,y-17,1230,y-17,1226,y+17,1106,y+17],maxed?'#2e3c28':can?(over?'#d94322':'#9d2618'):'#332328',maxed?'#90e07d':can?GOLD:'#695050',2);
-  label(maxed?'TAM':cost+' ◈',1168,y,16,maxed?'#baffae':can?CREAM:'#9c8580','center',1);
- });
-
- // Alt şerit: 4 Kırılan Zincir
- label('ÖZGÜRLÜK ZİNCİRİ',720,582,17,GOLD,'center',2);
- CHAPTERS.forEach((ch,i)=>{
-  const x=285+i*290,broken=i<meta.chains;
-  poly([x-132,600,x+132,600,x+128,644,x-128,644],broken?'#40251c':'#1a131a',broken?GOLD:'#57424c',2);
-  label(roman[i]+' • '+ch.name,x,614,15,broken?GOLD:'#9f8a92','center',.5);
-  label(broken?'ZİNCİR KIRILDI':ch.boss,x,632,12,broken?'#baffae':'#7e6c74','center',.2);
- });
-
- button('ARENAYA GİR',520,716,()=>fresh('campaign'),320,true);
- const oEnd=target(900,716,250,58,()=>fresh('endless'));
- poly([782,688,1018,688,1012,744,776,744],oEnd?'#7d231c':'#2e181ee8',oEnd?GOLD:'#b57a51',2.5);
- label('SONSUZ ARENA',897,716,21,CREAM,'center',1.5);
- link('ANA MENÜ',1210,716,main);
 }
 function introPanel(){
  rect(0,0,W,H,'#0f0912d8');
@@ -7531,16 +7596,18 @@ function loadPanel(){
 }
 function rewardPanel(){
  if(!Number.isFinite(rewardReady))rewardReady=performance.now()+450;
- const ready=rewardUnlocked(),full=marked.length===rewardCount,ok=canConfirm();
- const rows=Math.ceil(choices.length/3),gap=rows===3?149:rows===2?211:248;
- const n=marked.length,upcoming=gameMode==='endless'||wave===world.waves.length;
- const remaining=rewardCount-n;
+ const ready=rewardUnlocked(),full=selectedCard>=0,ok=canConfirm();
+ const upcoming=gameMode==='endless'||wave===world.waves.length;
  rect(0,0,W,H,grad(0,0,0,H,'#0e0712cc','#170d16a8','#0b070fd9'));
- label((gameMode==='endless'?'SONSUZ ARENA':'BÖLÜM '+roman[level])+'    •    '+(gameMode==='endless'?endlessWave:wave)+'. DALGA TAMAMLANDI',720,37,18,GOLD,'center',2.4);
- label('GÜCÜNÜ SEÇ',720,86,51,CREAM,'center',3);
+ label(bossReward?upper(world.boss)+'   •   '+roman[level]+'. ZİNCİR KIRILDI':(gameMode==='endless'?'SONSUZ ARENA':'BÖLÜM '+roman[level])+'    •    '+(gameMode==='endless'?endlessWave:wave)+'. DALGA TAMAMLANDI',720,37,18,GOLD,'center',2.4);
+ if(bossReward){
+  const text=(chainUnlocked?'YETENEK AÇILDI  •  ':'YETENEK  •  ')+SKILLS[level][0]+(awardedWeapon?'      /      YENİ SİLAH  •  '+WEAPONS[awardedWeapon].short:'');
+  brush(720,185,700,46,'#421d14e6');label(text,720,185,20,GOLD,'center',1)
+ }
+ label(bossReward?'BOSS ÖDÜLÜ':'GÜCÜNÜ SEÇ',720,86,51,bossReward?GOLD:CREAM,'center',3);
  const tr=hero.tracks;
  for(let [j,k] of ['kudret','ceviklik','mistik'].entries()){
-  const tk=TRACKS[k],gain=marked.filter(i=>choices[i].track===k).length;
+  const tk=TRACKS[k],gain=choices[selectedCard]?.track===k?1:0;
   label(tk.name+'  '+tr[k]+(gain?'  +'+gain:''),720+(j-1)*205,135,18,tk.col,'center',1.3)
  }
  for(let dir of [-1,1]){
@@ -7549,36 +7616,33 @@ function rewardPanel(){
   poly([429,0,437,-4,445,0,437,4],'#9c6840');end()
  }
  choices.forEach((card,i)=>{
-  const row=floor(i/3),cols=min(3,choices.length-row*3);
-  const x=720+(i%3-(cols-1)/2)*423,y=384+(row-(rows-1)/2)*gap;
-  const b=(gap-15)/2,tk=TRACKS[card.track],rar=RARITY_STYLE[card.rarity];
-  const count=marked.filter(v=>v===i).length,sel=count>0,disabled=full&&!sel&&rewardCount>1;
+  const x=720+(i-1)*423,y=376,b=147,tk=TRACKS[card.track],rar=RARITY_STYLE[card.rarity],sel=selectedCard===i;
   const hot=target(x,y,406,b*2,()=>changeReward(i),'reward_'+i);
   const focus=ready&&((hot&&!touchUI)||rewardFocus===i&&(gpActive||!touchUI&&!sel));
   const rim=sel?'#98ffe3':focus?'#fff0b6':rar.border;
   const bg=sel?'#123831':rar.bg;
   at(x,y);
-  if(disabled)c.globalAlpha=.56;
+
   const outline=[-201,-b+12,-189,-b,186,-b,201,-b+14,201,b-11,189,b,-189,b,-201,b-11];
   poly(outline,grad(0,-b,0,b,bg,sel?'#134038':'#21141d','#140e18'),rim,sel||focus?3.3:1.9);
   line([-191,-b+16,-184,-b+9,183,-b+9,191,-b+16],rim+'88',1.3);
   poly([-199,-b+14,-194,-b+9,-194,b-9,-199,b-14],sel?'#95ffe2':tk.col);
   if(sel||focus)line([-182,b-6,182,b-6],rim,2);
-  const top=-b+22,titleY=rows===3?-9:-13;
+  const top=-b+22,titleY=-20;
   oval(-165,top+3,15,15,'#120c15',rim,1.3);
   label(String(i+1),-165,top+3,17,CREAM,'center',0);
   label(tk.name,-132,top+3,16,tk.col,'left',1.4);
-  const badge=card.kind==='stat'?'TEKRARLANIR':card.badge||(card.synergy?'SİNERJİ':rar.label);
+  const badge=card.kind==='stat'?'NİTELİK':card.badge||(card.synergy?'SİNERJİ':rar.label);
   if(sel){
    poly([84,top-10,182,top-10,176,top+16,78,top+16],'#9ff3d7');
    line([91,top+3,96,top+8,105,top-3],'#103834',3.3);
-   label(count>1?'×'+count:'SEÇİLDİ',141,top+3,15,'#103834','center',.8)
+   label('SEÇİLDİ',141,top+3,15,'#103834','center',.8)
   }else label(badge,178,top+3,15,rar.col,'right',.8);
-  const cy=rows===3?16:13,r=rows===3?32:40;
+  const cy=10,r=42;
   glow(-145,cy,r*1.7,tk.col+'32');
   sealIcon(-145,cy,r,tk.col);
   if(card.kind==='weapon_upg'||card.kind==='weapon')drawWeaponIcon(card.id,-145,cy,tk.col,r/38);
-  else rune(card.kind==='stat'?({kudret:28,ceviklik:1,mistik:29})[card.track]:card.id,-145,cy,r/26,tk.col);
+  else rune(card.kind==='stat'?({kudret:28,ceviklik:1,mistik:29})[card.track]:perkRune(card.id),-145,cy,r/26,tk.col);
   const left=-94;
   const fit=(text,y,size,col,tracking)=>{
    c.font='700 '+size+'px Arena, sans-serif';
@@ -7586,14 +7650,14 @@ function rewardPanel(){
    at(left,y,0,sx,1);label(text,0,0,size,col,'left',tracking);end()
   };
   const titlePos=titleY+(card.desc2?0:10);
-  fit(upper(card.name),titlePos,rows===3?22:24,'#fff0cd',.5);
-  const lineY=titlePos+(rows===3?27:34);
+  fit(upper(card.name),titlePos,24,'#fff0cd',.5);
+  const lineY=titlePos+37;
   fit(card.desc,lineY,18,'#f9ddbc',.1);
   if(card.desc2)fit(card.desc2,lineY+22,17,'#e4bea0',.1);
   end()
  });
- const status=!ready?'Kartlar hazırlanıyor':full?'Seçimini onayla':n?remaining+' kart daha seç':rewardCount+' kart seç';
- label(n+' / '+rewardCount+'    •    '+status,720,637,24,full?'#94ffde':CREAM,'center',.7);
+ const status=!ready?'Kartlar hazırlanıyor':full?'Seçimini onayla':bossReward?'Üç efsanevi karttan birini seç':'Üç karttan birini seç';
+ label(status,720,605,26,full?'#94ffde':CREAM,'center',.7);
  const right=1038,cy=703;
  const minor=(x,w,text,active,fn,key)=>{
   const over=active&&target(x,cy,w,56,fn,key);
@@ -7602,16 +7666,16 @@ function rewardPanel(){
   label(text,0,0,21,active?CREAM:'#a0928b','center',1.2);
   end()
  };
- minor(404,300,'ÖNERİYLE DOLDUR',ready&&!full,suggestRewards,'reward_fill');
- minor(706,232,'GERİ AL',ready&&n>0,undoReward,'reward_undo');
+ minor(404,300,'KART ÖNER',ready&&!full,suggestRewards,'reward_fill');
+ minor(706,232,'GERİ AL',ready&&full,undoReward,'reward_undo');
  const over=ok&&target(right,cy,312,64,confirmRewards,'reward_ok');
  at(right,cy);poly([-156,-21,-146,-31,146,-31,156,-21,156,21,146,31,-146,31,-156,21],ok?grad(0,-31,0,31,over?'#ff692d':'#e04d21','#8d1917'):'#34262e',ok?GOLD:'#674c49',2);end();
  label('ONAYLA',right,cy,29,ok?'#fff3d6':'#a0928b','center',2,1.5);
- const repeat=choices.some(c=>c.kind==='stat');
+
  label(gpActive?'Yön tuşlarıyla gez   •   '+padName(0)+' seç   •   '+padName(5)+' öneri   •   '+padName(1)+' geri al   •   '+padName(3)+' onayla':
-  touchUI?(repeat?'Tekrarlanabilir kartlara birden fazla puan verebilirsin.':'Kartlara dokunarak seçimini değiştirebilirsin.'):
+  touchUI?'Seçmek için karta, devam etmek için Onayla’ya dokun.':
   'Tıkla veya 1–'+choices.length+' ile seç    •    Backspace ile geri al    •    Enter ile onayla',720,766,18,'#e6c499','center',.4);
- label(pendingWaves+' DALGA + '+pendingLevelUps+' SEVİYE ÖDÜLÜ     •     SIRADA '+(upcoming?upper(world.boss):(wave+1)+'. DALGA'),720,791,14,GOLD,'center',1.3);
+ label(bossReward?(level===3?'SONSUZ ARENA’YA GEÇERSEN SEÇTİĞİN KARTI YANINDA GÖTÜRÜRSÜN':'SIRADA  •  '+upper(CHAPTERS[level+1].name)):'SIRADA  •  '+(upcoming?upper(world.boss):(wave+1)+'. DALGA'),720,791,14,GOLD,'center',1.3);
 }
 function modal(){
  if(mode==='playmenu'){playMenuPanel();return}
@@ -7659,9 +7723,10 @@ function modal(){
   rows.forEach(([k,v],i)=>{
    const y=258+i*41;label(k,610,y,20,GOLD,'right',.6);label(v,642,y,20,CREAM,'left',.2)
   });
+  label('Her kırılan zincir kalıcı bir yetenek açar. Altın saldırıyı son anda savuştur, açık gardı değerlendir.',720,643,18,GOLD,'center',.2);
   label('Turkuaz mührün üzerinden atıl. En yakın 3 düşmanın gardını açıp onları çek ve yakındaki mermileri sil.',720,588,18,'#91ffef','center',.2);
   label('Mühürler 11 sn sonra birlikte yenilenir. Savunmasız bossların denge çubuğu %15 ilerler.',720,616,18,'#91ffef','center',.2);
-  label('Altın kalkanda savuştur • Kırmızı ünlemde atıl veya alandan çık.',720,646,18,'#ffd28a','center',.2);
+
   button('GERİ DÖN',720,712,backMenu,270,false,true);return
  }
  if(mode==='clear'){
@@ -7723,7 +7788,7 @@ function modal(){
   label(threatText()+(gameMode==='endless'?'   •   REKOR '+meta.bestEndless:'   •   HER DALGADA DÜŞMAN SEVİYESİ ARTAR'),720,121,16,'#ffb36b','center',1.5);
   label('DURAKLATILDI',720,164,62);divider(218);
   label('GÜÇLENDİRMELER',720,256,20,GOLD,'center',3);
-  if(!owned.length)label(gameMode==='endless'?'Kartlarını her boss öncesinde birlikte seçersin.':'Kartlarını 2. ve 5. dalga sonunda birlikte seçersin.',720,336,22);
+  if(!owned.length)label(gameMode==='endless'?'Her boss öncesinde üç karttan birini seçersin.':'1., 3. ve 5. dalgada bir kart, boss zaferinde bir efsanevi kart seçersin.',720,336,22);
   const cols=owned.length>15?6:4;
   owned.forEach((id,i)=>label(perks[id][0],720+((i%cols)-(cols-1)/2)*(cols===6?214:284),294+floor(i/cols)*36,cols===6?17:20));
   button('DEVAM ET',720,486,pause,310,false,menuFocus===0);
@@ -7749,7 +7814,16 @@ function modal(){
  label(win?'DÖRT ZİNCİR KIRILDI • '+currentRank():gameMode==='endless'?'SONSUZ ARENA • DALGA '+endlessWave:roman[level]+'   •   '+upper(world.name)+'  •  ZİNCİR '+meta.chains+'/4',720,192,26,GOLD,'center',3);
  label(win?'ÖZGÜRSÜN':'DÜŞTÜN',720,292,win?112:92,win?GOLD:'#ff5431','center',5,6);divider(374);
  label('SKOR  '+score+'  •  SV. '+hero.level+'  •  LEŞ  '+kills,720,428,25,CREAM);
- label(win?'Evren Yargıcı düştü. Artık hiçbir tanrının kölesi değilsin.':'Yeni bölümle tekrar dene, silahını ve güçlerini geliştir!',720,486,22,GOLD);
+ if(!win&&gameMode==='campaign'){
+  const duel=bossWave(),action=duel?"BOSS'TAN TEKRAR DENE":wave+'. DALGADAN TEKRAR DENE';
+  label(duel?world.boss+' savaşının başına dön.':'Dalgaya başladığın can, silah ve kartlarla devam et.',720,485,22,GOLD);
+  button(action,720,566,retry,620);
+  ghostButton('YENİ OYUN',560,670,()=>fresh('campaign'),276,52);
+  ghostButton('ANA MENÜ',880,670,main,276,52);
+  label(gpActive?padName(0)+' Tekrar dene   •   '+padName(2)+' Yeni oyun   •   '+padName(1)+' Ana menü':touchUI?'':'Enter / R   •   Tekrar dene',720,741,18,GOLD);
+  return
+ }
+ label(win&&victoryGift?victoryGift.name+' ile Sonsuz Arena’ya geçebilirsin.':win?'Evren Yargıcı düştü. Artık hiçbir tanrının kölesi değilsin.':'Yeni bölümle tekrar dene, silahını ve güçlerini geliştir!',720,486,22,GOLD);
  button('YENİ BÖLÜM',550,582,()=>fresh('campaign'),320);
  const oRt=target(910,582,250,62,()=>win?fresh('endless'):(gameMode==='endless'?fresh('endless'):retry()));
  poly([792,552,1028,552,1022,612,786,612],oRt?'#7d231c':'#2e181ee8',oRt?GOLD:'#b57a51',2.5);
@@ -8048,7 +8122,7 @@ addEventListener('keydown',e=>{
   return
  }
  if(mode==='perk'){
-  if(/^(Digit|Numpad)[1-9]$/.test(k))changeReward(Number(k.slice(-1))-1);
+  if(/^(Digit|Numpad)[1-3]$/.test(k))changeReward(Number(k.slice(-1))-1);
   else if(k==='Enter'||k==='NumpadEnter')confirmRewards();
   else if(k==='Backspace'||k==='Escape'){e.preventDefault();undoReward()}
   else if(k==='ArrowRight'||k==='ArrowLeft')navigateRewards(k==='ArrowRight'?1:-1,0);
