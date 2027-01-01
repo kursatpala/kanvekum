@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kan ve Kum">
-<title>Kan ve Kum • Dört Zincir • v40</title>
+<title>Kan ve Kum • v44</title>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
@@ -110,7 +110,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#110c10;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;display:block;transform-origin:0 0;touch-action:none;outline:0}
 </style>
-</head><body><canvas tabindex="0" aria-label="Kan ve Kum. Başlamak için Enter, kontroller için K tuşuna bas." width="1920" height="911" style="cursor: default;"></canvas>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head><body><canvas tabindex="0" aria-label="Kan ve Kum. Başlamak için Enter, kontroller için K tuşuna bas." width="1920" height="911" style="cursor: default;"></canvas>
 <script>
 'use strict';
 const screenCanvas=document.querySelector('canvas'), screenCtx=screenCanvas.getContext('2d',{alpha:false});
@@ -158,24 +158,26 @@ function glow(x,y,r,col,sy=1){
  at(x,y,0,1,sy);let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');rect(-r,-r,r*2,r*2,g);end()
 }
 function label(str,x,y,size,col=CREAM,align='center',tracking=1,stroke=0){
- c.font='700 '+size+'px Arena, sans-serif';c.textAlign=align;c.letterSpacing=tracking+'px';
+ c.font='700 '+size+'px Arena, sans-serif';c.textAlign=align;
+ if(tracking){c.letterSpacing=tracking+'px'}
  if(stroke){c.lineWidth=stroke;c.strokeStyle=INK;c.strokeText(str,x,y)}
- c.fillStyle=col;c.fillText(str,x,y);c.letterSpacing='0px'
+ c.fillStyle=col;c.fillText(str,x,y);
+ if(tracking){c.letterSpacing='0px'}
 }
 const CHAPTERS=[
  {name:'Kanlı Kumlar',floor:'#d8b482',rock:'#3c2f2f',light:'#ffe4a3',shade:'#8b4933',trim:'#ffb742',sky:'#ffb454',cloth:'#ad2820',
   trap:'Dikenli çukur',type:'spike',air:'dust',foes:['spear','axe'],waves:['001','0101','01110','10101','11101'],boss:'Zırhlı Şampiyon',lord:'champ',hp:1750,
   bossMechanic:'Demir Hücum’u önden savuştur veya yana atılıp Şampiyon’u duvara çarptır. Kalkanı düştüğünde saldır.',
   unlockWeapon:'spear',
-  intro:['Ölümlülerin savaştırıldığı arena. Burada bir köle olarak başlıyorsun.','Seyirciler kan istiyor, tanrılar itaat.','İlk zinciri kırmak için Zırhlı Şampiyon’u düşür.'],
-  bossTitle:'İlk Zincirin Muhafızı',
-  bossLines:['“Zincirlerini kıramayacaksın, köle!”','“Kalabalık benim adımı haykırıyor!”','“İyi vuruş... ama henüz ölmedim!”'],
+  intro:['Ölümlülerin savaştırıldığı arena. Burada bir köle olarak başlıyorsun.','Seyirciler kan istiyor, tanrılar itaat.','İlk rakibin Zırhlı Şampiyon. Onu duvara çek.'],
+  bossTitle:'Kumların Muhafızı',
+  bossLines:['“Bu kumlardan çıkamayacaksın!”','“Kalabalık benim adımı haykırıyor!”','“İyi vuruş... ama henüz ölmedim!”'],
   sites:[[-359,-155],[351,135],[-142,318],[180,-318]]},
  {name:'Kül ve Kor',floor:'#2a1e1d',rock:'#22181e',light:'#8b4b38',shade:'#120e18',trim:'#e85d04',sky:'#f35213',cloth:'#7e2017',
   trap:'Lav yarığı',type:'lava',air:'ember',foes:['imp','mage'],waves:['01010','10101','010110','101010','110101'],boss:'Obsidian Golem',lord:'golem',hp:4050,
   bossMechanic:'Kor Çemberi’nin içi güvenli. Golem’e yaklaş ve mavi zırhını kır. Açığa çıkan çekirdeği hedef al.',
   unlockWeapon:'flail',
-  intro:['Tanrılara karşı gelenlerin cezalandırıldığı, lavlarla çevrili bölge.','Taşın ve ateşin arasında tek kural var: duran yanar.','Obsidian Golem ikinci zincirin anahtarını taşıyor.'],
+  intro:['Tanrılara karşı gelenlerin cezalandırıldığı, lavlarla çevrili bölge.','Taşın ve ateşin arasında tek kural var: duran yanar.','Golem’in zırhını kır ve çekirdeğine saldır.'],
   bossTitle:'Kül ve Kor’un Gardiyanı',
   bossLines:['“Taş ve ateş, tanrıların hükmüdür.”','“Bu fırında kül olmaktan başka yol yok!”','“Çatlıyorum... ama öfkem sönmüyor!”'],
   sites:[[-336,105],[330,-105],[4,310],[-36,-310]]},
@@ -183,20 +185,36 @@ const CHAPTERS=[
   trap:'Buz sivrisi',type:'ice',air:'snow',foes:['wolf','guard'],waves:['010110','101101','110101','1011010','1110101'],boss:'Ayaz Kralı',lord:'king',hp:6600,
   bossMechanic:'İkiz Ayaz iki yönden buz mızrağı fırlatır. İki hattın arasına geç veya ilk mızrağı geri yansıt.',
   unlockWeapon:'axe',
-  intro:['Geçmişin unutulmuş savaşçılarının hapsedildiği donmuş krallık.','Korkusuz binlerce gladyatör bu buzların altında sessizce yatıyor.','Ayaz Kralı’nı devir ve son arenanın kapısını aç.'],
+  intro:['Geçmişin unutulmuş savaşçılarının hapsedildiği donmuş krallık.','Korkusuz binlerce gladyatör bu buzların altında sessizce yatıyor.','Ayaz Kralı’nı devir ve Fırtına Krallığı’nın kapısını aç.'],
   bossTitle:'Unutulmuşların Hükümdarı',
   bossLines:['“Adını hatırlayan kalmadı, yabancı.”','“Bu buzlar seni de sonsuza dek saklayacak.”','“Kışın gerçek gazabını şimdi gör!”'],
   sites:[[-400,0],[400,0],[0,320],[0,-320],[205,155],[-205,-155]]},
+ {name:'Fırtına Krallığı',floor:'#324f66',rock:'#1b294b',light:'#9defff',shade:'#142341',trim:'#ffe584',sky:'#487ec2',cloth:'#005988',
+  trap:'Yıldırım iletkeni',type:'storm',air:'rain',foes:['volt','kite'],waves:['00101','010100','011010','0010101','0101010'],boss:'Fırtına Tanrısı',lord:'tempest',hp:9250,
+  bossMechanic:'Parlayan iletkenlerden uzaklaş. Yıldırım kafesinin ortası güvenli. Mavi mızrakları geri yansıt.',
+  intro:['Bulutların üzerinde, tunç kulelerin arasında bir geçit açıldı.','Kulelerin ışığı yükseldiğinde yere yıldırım düşer.','Fırtına Tanrısı geçidi koruyor.'],
+  bossTitle:'Göğün Hâkimi',bossLines:['“Göğün altında saklanacak yerin yok.”','“Kuleler, çağrıma cevap verin!”','“Son yıldırım benimle düşecek!”'],
+  sites:[[-355,-96],[355,96],[95,-322],[-95,322]]},
+ {name:'Zehirli Babil',floor:'#376051',rock:'#153b38',light:'#bcf085',shade:'#0d252a',trim:'#ffe094',sky:'#5b956d',cloth:'#87335d',
+  trap:'Zehir çiçeği',type:'venom',air:'pollen',foes:['thorn','bloom'],waves:['00100','001010','100101','0100101','00101010'],boss:'Bataklık Kraliçesi',lord:'queen',hp:11200,
+  bossMechanic:'Kraliçenin çiçek halkasından içeri gir. Mor tohumlar yere düştüğünde zehir gölcüklerinden uzaklaş.',
+  intro:['Babil’in asma bahçeleri taş duvarları yutmuş.','Çiçekler morardığında kaç. Açtıklarında zehir saçarlar.','Diken Muhafızları seni sararken Spor Saçanları gözden kaçırma.'],
+  bossTitle:'Asma Bahçelerin Hanımı',bossLines:['“Köklerim her adımını duyuyor.”','“Bahçem, uyan!”','“Son nefesin bir çiçeğe can verecek.”'],
+  sites:[[-390,20],[390,-20],[-125,-311],[125,311],[225,-273]]},
+ {name:'Ölüler Diyarı',planned:true,waves:[],foes:[]},
+ {name:'Altın Olimpos',planned:true,waves:[],foes:[]},
  {name:'Hiçlik Arenası',floor:'#1b1429',rock:'#201731',light:'#c77dff',shade:'#0d0913',trim:'#f4d35e',sky:'#8a43b2',cloth:'#532579',
   trap:'Kara delik',type:'void',air:'rune',foes:['shade','eye'],waves:['0101010','1010101','1101010','1011010','11010101'],boss:'Evren Yargıcı',lord:'judge',hp:10200,
   bossMechanic:'Kader Mührü önce merkezde, sonra dış halkada patlar. Merkezden çık, ilk patlamadan sonra geri dön.',
   unlockWeapon:null,
-  intro:['Seni bu arenalara hapseden tanrının hüküm sürdüğü son bölge.','Artık kaçacak yer yok; ya özgürlük ya sonsuz esaret.','Dördüncü ve son zinciri kır.'],
-  bossTitle:'Zincirlerin Efendisi',
+  intro:['Seni bu arenalara hapseden tanrının hüküm sürdüğü son bölge.','Artık kaçacak yer yok; ya özgürlük ya sonsuz esaret.','Son rakibin Evren Yargıcı.'],
+  bossTitle:'Son Hükmün Sahibi',
   bossLines:['“Bu arenayı ben yarattım; kaderin benim elimde.”','“Hiçbir ölümlü hükmümden kaçamadı.”','“Yeter! Evrenin ağırlığını hisset!”'],
   sites:[[-322,-100],[322,-100],[0,295]]}
 ];
-const roman=['I','II','III','IV'],upper=s=>s.toLocaleUpperCase('tr-TR');
+const liveWorlds=CHAPTERS.map((w,i)=>w.planned?-1:i).filter(i=>i>=0);
+const chapterEnd=i=>!CHAPTERS[i+1]||CHAPTERS[i+1].planned;
+const roman=['I','II','III','IV','V','VI','VII','VIII'],upper=s=>s.toLocaleUpperCase('tr-TR');
 // --- v8: CORE LOOP KARAKTER GELİŞİMİ, SİLAH EVRİMİ, SONSUZ MOD & GAMEPAD ---
 const META_KEY='kanKumMeta_v9';
 const defaultMeta=()=>({
@@ -217,7 +235,7 @@ try{
  }
 }catch{}
 function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(meta))}catch{}}
-const GAME_VERSION='v1.18.0';
+const GAME_VERSION='v1.20.1';
 const SAVES_KEY='kanKumSaves_v1';
 const SAVE_COUNT=3;
 let saves=[null,null,null],saveNotice='',saveNoticeT=0;
@@ -472,24 +490,7 @@ function tickSwap(p,dt){
  }else{p.slash=0;combo=-1}
 }
 function swapHud(p){
- if(!p.reserve){
-  if(gameMode!=='campaign'||level!==0)return;
-  const mobile=touchUI;
-  at(mobile?1020+wing:145,mobile?509:546);
-  if(mobile){
-   oval(0,0,55,55,'#180e19a6','#a59177',2);
-   label('DEĞİŞ',0,12,18,'#dec7aa','center',.5,2);
-   label('BÖLÜM II',0,32,13,GOLD,'center',.4,2)
-  }else{
-   poly([-126,-28,127,-28,120,27,-126,27],'#160f19df','#ae8a58',1.6);
-   label('['+swapKey()+']  SİLAH DEĞİŞTİR',-68,-8,17,CREAM,'left',.4);
-   label('İLK BOSS SONRASI',-68,12,14,GOLD,'left',.55)
-  }
-  at(mobile?0:-98,mobile?-17:0);
-  const lock=new Path2D();lock.arc(0,-4,8,PI,TAU);paint(lock,null,'#d3b589',3);
-  rect(-12,-5,24,17,'#d3b589');oval(0,2,2.7,2.7,INK);rect(-1,2,2,6,INK);
-  end();end();return
- }
+ if(!p.reserve)return;
  if(!touchUI)target(145,546,249,55,requestSwap,'weapon_swap');
  const left=p.swapCD||0,flash=clock-(p.swapAt??-1);
  if(!touchUI){
@@ -566,6 +567,7 @@ function inputPoint(e){
 resize();
 // The arena is painted only at chapter entry. Coordinates in the simulation are in ground-plane units.
 function paintBiome(w,r){
+ if(w.type==='storm'||w.type==='venom'){realmFloor(w,r);return}
  if(!level){
   for(let i=0;i<185;i++){
    let x=r(-642,640),y=r(-480,490);
@@ -615,19 +617,244 @@ function paintBiome(w,r){
  }
 }
 // Static surfaces use seeded noise and a small relief map. No combat RNG.
+const realmActors=new Set(['tempest','volt','kite','queen','thorn','bloom']);
+function lotus41(open){
+ for(let j=0;j<8;j++){
+  at(0,0,j*PI/4,.75,.64+.52*open);
+  art('M0 2Q-12 -8 0 -22Q12 -8 0 2Z',j%2?'#dc3d8e':'#8f2568','#45193a',1.5);
+  line([0,-5,0,-19],'#ffaccd',1.4);end()
+ }
+ oval(0,0,7,7,'#eaff60','#57183e',2);oval(-1,-1,3,3,'#ffffce')
+}
+function electricArc(x,y,h,t){
+ const pts=[];
+ for(let j=0;j<=8;j++)pts.push(x+(j&&j<8?10*sin(j*25+floor(t*22)):0),y-j*h/8);
+ line(pts,'#248fff80',11);line(pts,'#57dfff',5);line(pts,'#fcffff',2.3)
+}
+function leaf41(x,y,a,s){
+ at(x,y,a,s);
+ art('M0 0Q-15 -24 0 -39Q19 -16 0 0Z',grad(-8,-5,9,-18,'#0e3524','#468735','#c2da52'),'#0c241e',1.5);
+ line([0,0,0,-33],'#c2e563',1.2);
+ for(let j=1;j<4;j++)line([-5,-j*6-6,0,-j*6,5,-j*6-6],'#193e28',.9);
+ end()
+}
+function realmWall(pt,r,near,garden){
+ for(let j=0;j<44;j++){
+  const u=(j+.5)/44;
+  if(!near&&abs(u-.5)<.053)continue;
+  const [x,y]=pt(u,near?22:19,-3);
+  at(x,y,0,r(.78,1.06));
+  if(garden){
+   if(j%3===1){
+    for(let n=0;n<4;n++){
+     const w=37-5*n,z=-14*n;
+     rect(-w,z-14,w*2,14,'#16413e');rect(-w,z-14,w*2,3,'#c8a75c');
+     for(let i=-2;i<=2;i++)rect(i*w/3-2,z-10,4,8,'#4f9270')
+    }
+    at(0,-62,0,.82);lotus41(.7);end()
+   }
+   for(let k=0;k<3;k++){
+    const a=r(-29,26),len=r(22,near?94:54);
+    line([a,-8,a+6,len*.46,a-3,len],'#172c1c',5);
+    for(let i=0;i<len;i+=11)leaf41(a+3,i,(i%2?1:-1)*2.44,r(.32,.63))
+   }
+   for(let k=0;k<8;k++)leaf41(r(-25,25),3,r(-1.75,1.75),r(.48,1.28));
+   if(j%2){at(0,-10,.35,.74);lotus41(.75);end()}
+  }else{
+   if(j%3===0){
+    art('M-18 5L-8 -48L0 -81L9 -48L18 5Z',grad(-12,0,15,0,'#152843','#81c1ec','#112038'),'#08172b',3);
+    for(let i=0;i<3;i++)line([-12+i*2,-13-i*12,0,-5-i*12,12-i*2,-13-i*12],'#ffca72',3);
+    glow(0,-60,57,'#38adffb5');poly([-8,-60,0,-80,8,-60,0,-44],'#62eaff','#ffffed',2)
+   }else{
+    for(let s of [-1,1]){
+     at(0,0,0,s,1);
+     for(let i=0;i<4;i++)poly([1,-12+i*6,35-i*5,-26+i*8,24-i*5,-14+i*7,0,-5+i*6],i%2?'#629cc1':'#e9fcff','#102442',1.7);
+     end()
+    }
+    poly([0,-19,10,-5,0,10,-10,-5],'#35b8ed','#fbd178',2)
+   }
+  }
+  end()
+ }
+}
+function realmFloor(w,r){
+ const garden=w.type==='venom';
+ for(let j=-7;j<=7;j++)for(let i=-8;i<=8;i++){
+  const x=i*92+(j%2)*46,y=j*76;
+  poly([x-44,y-36,x+44,y-36,x+45,y+35,x-44,y+35],r()<.45?'#ffffff08':'#0d122116',w.shade+'70',1.5);
+  line([x-43,y+33,x-43,y-34,x+42,y-34],w.light+'43',1.3)
+ }
+ for(let i=0;i<32;i++){
+  at(0,0,i*PI/16);
+  if(garden){
+   art('M0 -235Q-76 -308 0 -407Q76 -308 0 -235Z','#18362545','#a6bf6475',3);
+   line([0,-235,0,-379],'#d6c97477',2)
+  }else poly([-20,-259,15,-359,6,-316,23,-316,-7,-251,0,-284],w.light+'44','#aefaff64',2);
+  end()
+ }
+ for(let j=0;j<125;j++){
+  const a=r(0,TAU),k=r(.84,1),x=cos(a)*ARX*k,y=sin(a)*ARY*k;
+  if(garden){
+   for(let i=0;i<5;i++)leaf41(x,y,r(0,TAU),r(.3,1.16));
+   if(j%4===0){at(x,y,a,.6);lotus41(.6);end()}
+  }else line([x,y,x+23,y+7,x+15,y+13,x+55,y+23],'#b9f3ff45',2)
+ }
+}
+function realmTrap(t,garden){
+ const u=t.warn||0,lit=t.active,col=garden?'#d1ff56':'#71faff';
+ oval(0,0,47,27,lit?col+'ae':'#0f1a29',u>0?'#ff818b':col,2);
+ if(u>0){
+  glow(0,0,78*u,col+'77',.6);
+  oval(0,0,46*u,27*u,null,'#ffde88',3)
+ }
+ if(garden){
+  for(let j=0;j<8;j++)leaf41(0,0,j*PI/4,.72);
+  at(0,-3,clock*.24,.87+u*.55,.72+u*.38);lotus41(u);end();
+  if(lit)for(let j=0;j<11;j++){
+   const v=(clock*1.6+j*.09)%1;
+   oval(36*sin(j*4+v),8*cos(j)-60*v,6-4*v,6-4*v,'#bbff567a',col,1)
+  }
+ }else{
+  poly([-18,4,5,-22,-1,-4,17,-4,-10,21,-2,4],lit?'#fffad6':col,INK,2);
+  if(lit)electricArc(0,0,180,clock+t.t)
+ }
+}
+function realmActor(R){
+ const {e,t,cycle,wind,swing}=R,k=e.k,green=k==='queen'||k==='thorn'||k==='bloom',boss=e.boss;
+ const dark=green?'#102328':'#101434',mid=green?'#247048':'#2752a0',bright=green?'#caff5d':'#8effff',gold='#ffcb64';
+ const facing=cos(e.a),pulse=sin(t*3+e.step),attack=e.slash>0?clamp(e.slash/.24,0,1):0;
+ const armor=grad(-24,-62,28,-51,dark,mid,bright,mid,dark);
+ at(0,R.bob-abs(cycle)*2);
+ if(k==='bloom'||k==='kite'){
+  at(0,-49+7*pulse-wind*9,.12*facing);
+  for(const s of [-1,1]){
+   at(0,0,s*(.2*pulse+.26*wind),s,1);
+   if(green){
+    for(let j=0;j<3;j++){
+     const x=22+j*10;
+     line([7,0,x,11,x+sin(t*4+j)*8,23+j*6],dark,6);
+     line([7,0,x,11,x+sin(t*4+j)*8,23+j*6],mid,3)
+    }
+   }else for(let j=0;j<5;j++){
+    at(0,0,j*.18);
+    poly([9,-9,72-j*6,-45,52-j*6,-11,9,7],j%2?'#94deff':'#326bb3',INK,2.4);
+    line([19,-7,62-j*6,-34],bright,2);end()
+   }
+   end()
+  }
+  if(green){at(0,0,t*.24,2.2);lotus41(.72+wind*.4);end()}
+  else poly([0,-47,30,-5,0,41,-30,-5],armor,gold,3);
+  oval(0,0,23,22,dark,bright,2.5);
+  at(facing*6,sin(e.a)*4);oval(0,0,13,15,bright);oval(1,1,4,11,INK);oval(-4,-6,3,3,'white');end();
+  end();end();return
+ }
+ if(boss){
+  at(0,-80,t*.21);
+  for(let j=0;j<12;j++){
+   c.rotate(PI/6);
+   poly([-8,-49,0,-(68+e.phase*4+wind*11),8,-49,0,-44],green?'#bd377f':mid,gold,1.6)
+  }
+  oval(0,0,54,54,null,bright,2);end()
+ }
+ for(const s of [-1,1]){
+  at(0,0,0,s,1);
+  const z=cycle*s*9;
+  if(boss){
+   if(green){
+    for(let j=0;j<6;j++)leaf41(5,-61,1.86+j*.32+.07*pulse,1.75);
+    at(38,-55,pulse*.15,.86);lotus41(.7);end()
+   }else{
+    for(let j=0;j<5;j++){
+     at(0,-60,j*.2+.08*pulse);
+     poly([14,-12,79-j*4,-63,63-j*4,-21,18,10],j%2?'#eafcff':mid,dark,2);
+     line([24,-10,67-j*4,-47],gold,2);end()
+    }
+   }
+  }
+  line([10,-42,14,-21+z,18,z],INK,17);line([10,-42,14,-21+z,18,z],mid,11);
+  poly([4,z-23,22,z-26,22,z-4,13,z-2],armor,gold,1.6);oval(17,z,11,5,dark,INK,2);
+  end()
+ }
+ if(!boss&&green){
+  for(const side of [-1,1]){
+   at(16*side,-55,0,side,1);
+   for(let j=0;j<4;j++)leaf41(1,-j*3,1.63+j*.39+.1*pulse,1.15-j*.09);
+   end()
+  }
+ }else if(!boss){
+  line([-35,-63,-47,-82,-37,-79,-42,-96],'#61eaff',3);
+  line([35,-63,47,-82,37,-79,42,-96],'#61eaff',3)
+ }
+ if(boss)art('M-21 -64L-42 -6L-20 -15L0 1L22 -15L42 -6L21 -64Z',green?'#851f53':'#143678',gold,2);
+ art('M-31 -70L0 -84L31 -70L18 -33L0 -21L-18 -33Z',armor,INK,3);
+ for(let j=0;j<3;j++)line([-19,-58+j*9,0,-48+j*9,19,-58+j*9],gold,2);
+ for(const s of [-1,1]){
+  const hand=37*s+facing*attack*28,hy=-39-(s===1?wind*35:0)+cycle*s*4;
+  line([s*23,-64,s*33,-48,hand,hy],INK,16);
+  line([s*23,-64,s*33,-48,hand,hy],mid,10);
+  at(s*26,-67,0,s,1);
+  poly([-10,1,0,-14,20,-21,13,-7,19,4,4,10],armor,INK,2);
+  line([-7,2,5,7,16,2],gold,2);end();
+  if(s===1){
+   at(hand,hy,-.32*wind+.92*attack+.12*facing);
+   line([0,29,0,-51],INK,8);line([0,29,0,-51],gold,3);
+   if(green){
+    art('M0 -36Q40 -47 20 -85Q20 -51 -13 -56Z',bright,INK,2.4);
+    if(boss){at(1,-53,.5,.81);lotus41(.85);end()}
+   }else poly([-12,-38,2,-88,12,-57,4,-57,12,-40,0,-28],bright,dark,2.5);
+   end()
+  }
+  oval(hand,hy,8,8,mid,gold,2);
+  if(s===-1&&!boss){
+   at(hand,hy,-.15*facing);
+   if(green){
+    oval(0,0,15,21,'#391747',gold,2);
+    at(0,0,0,.68,.88);lotus41(.6);end()
+   }else{
+    poly([-14,-18,13,-18,12,8,0,22,-13,8],dark,gold,2);
+    poly([-9,0,4,-15,0,-3,8,-3,-5,13,-2,1],bright)
+   }
+   end()
+  }
+ }
+ at(facing*6,-90+wind*4);
+ if(boss&&green){at(0,-8,.2,1.65);lotus41(1);end()}
+ art('M-23 -9L-12 -23H12L23 -9L17 11L0 24L-17 11Z',armor,INK,3);
+ art('M-20 -8L0 -2L20 -8L12 12L0 20L-12 12Z',dark,gold,1.6);
+ for(const s of [-1,1]){
+  at(0,0,0,s,1);
+  poly([0,-5,18,-18,27,-34,26,-8,15,1],green?'#85a330':'#60afdd',INK,2);
+  line([4,4,14,0],bright,4);line([5,3,11,1],'#ffffdc',1.5);end()
+ }
+ if(boss){
+  poly([-18,-14,-12,-35,-6,-24,0,-46,7,-24,15,-35,18,-14,0,-4],gold,dark,2);
+  poly([0,-29,6,-18,0,-10,-6,-18],green?'#e53086':mid,INK,1)
+ }
+ end();end()
+}
+
 const stoneSets=[
  ['#281925','#533334','#98624a','#d4945c','#ffe39b','#b52122'],
  ['#17121e','#372334','#693638','#bd5834','#ffc478','#af2414'],
  ['#0d162c','#283958','#517492','#81bad4','#dbffff','#16648c'],
+ ['#0b1930','#1d3852','#456586','#c29d59','#e1fdff','#186597'],
+ ['#101e27','#164040','#286852','#d9ab54','#fff3ae','#9b3455'],null,null,
  ['#150d28','#372044','#684880','#ae72ce','#ffd180','#932460']
 ];
 const stone=()=>stoneSets[level];
 const ringPt=(a,d=0,h=0)=>[CX+(ARX+d)*cos(a),CY+(ARY+d)*Y*sin(a)+h];
 const artScale=matchMedia('(pointer:coarse)').matches?1:1.5;
 function sceneLayer(draw){return layer(1800*artScale,1280*artScale,()=>{c.scale(artScale,artScale);c.translate(180,365);draw()})}
+const patCache=new WeakMap(),matCache=new Map();
+function getPattern(img){
+ let m=patCache.get(c);if(!m){m=new Map();patCache.set(c,m)}
+ let p=m.get(img);if(!p){p=c.createPattern(img,'repeat');m.set(img,p)}
+ return p
+}
 function material(){
- const n=512,r=seed(98491+level),field=new Float32Array(n*n);
- for(let step=128;step>=1;step/=2){
+ if(matCache.has(level))return matCache.get(level);
+ const n=256,r=seed(98491+level),field=new Float32Array(n*n);
+ for(let step=64;step>=1;step/=2){
   const k=n/step,grid=Float32Array.from({length:k*k},()=>r(-1,1)),amp=step===1?.39:.35+Math.log2(step)*.078;
   for(let y=0;y<n;y++){
    const iy=floor(y/step),a=iy*k,b=(iy+1)%k*k;
@@ -639,18 +866,19 @@ function material(){
    }
   }
  }
- return layer(n,n,()=>{
+ const tex=layer(n,n,()=>{
   const img=c.createImageData(n,n),pix=img.data;
   for(let i=0;i<n*n;i++){
-   const h=field[i],diff=h-field[(i+511+512*n)%(n*n)],v=h*29+diff*61+r(-22,22),j=i*4;
+   const h=field[i],diff=h-field[(i+(n-1)+n*n)%(n*n)],v=h*29+diff*61+r(-22,22),j=i*4;
    pix[j]=v>0?255:14;pix[j+1]=v>0?246:6;pix[j+2]=v>0?228:21;pix[j+3]=min(140,abs(v))
   }
   c.putImageData(img,0,0)
- })
+ });
+ matCache.set(level,tex);return tex
 }
 function stoneDust(tex,alpha){
- c.save();c.globalAlpha=alpha;c.globalCompositeOperation='overlay';c.scale(.66,.66);
- c.fillStyle=c.createPattern(tex,'repeat');c.fillRect(-290,-560,2800,2020);c.restore()
+ c.save();c.globalAlpha=alpha;c.globalCompositeOperation='overlay';c.scale(1.32,1.32);
+ c.fillStyle=getPattern(tex);c.fillRect(-150,-280,1400,1010);c.restore()
 }
 function surfaceDetail(w,r){
  // Wind-scoured sand, cooling lava, ice veins and star-streaked obsidian.
@@ -669,6 +897,8 @@ function surfaceDetail(w,r){
    if(i%3)continue;
    at(x,y,r()<.72?-.52:1.05);
    poly([0,0,d,-2,4*d,-1,d,1],i%2?'#c6faff3d':'#070d2d41');end()
+  }else if(level===3||level===4){
+   if(i%4===0)line([x,y,x+d,y-d*.35],w.light+'36',1.4)
   }else{
    if(i%6===0){glow(x,y,d,'#9762db48');oval(x,y,1.1,1.1,'#ecdaff97')}
    if(i%25===0)line([x,y,x+d*1.6,y-d*.7,x+2*d,y-1.4*d,x+d*3,y-2*d],'#dfb7ff4c',1.2)
@@ -710,7 +940,7 @@ function emblem(x,y,size){
  if(!level){
   art('M0 -13L4 -6L16 -10L13 -4L6 -1L12 -1L8 4L4 4L0 14L-4 4L-8 4L-12 -1L-6 -1L-13 -4L-16 -10L-4 -6Z',grad(0,-11,0,10,ivory,brass,mid),INK,1);
   poly([0,-8,3,0,0,7,-3,0],ivory)
- }else rune([5,8,6,11][level],0,0,.92,ivory);
+ }else rune([5,8,6,17,16,0,0,11][level],0,0,.92,ivory);
  end()
 }
 function standard(x,y,s,lean){
@@ -799,7 +1029,7 @@ function crowd(){
 function seasonalWall(near,h,depth){
  const r=seed(4250+level*111+Number(near)),a0=near?0:PI,d=near?depth:0;
  const pt=(t,u=0,z=0)=>ringPt(a0+t*PI,d+(near?-u:u),h+z);
- const ice=level===2,fire=level===1,voided=level===3;
+ const ice=level===2,fire=level===1,voided=level===7;
  function shard(x,y,len,width,tilt){
   const [dark,mid,lit,edge]=ice?['#256389','#579ec7','#98efff','#f6ffff']:
    fire?['#120d18','#30212a','#61312c','#ff7835']:['#261346','#553193','#ad59ea','#f7baff'];
@@ -812,6 +1042,7 @@ function seasonalWall(near,h,depth){
   line([-9,-3,-7,-27,1,-40],edge,1.5);
   line([1,-20,2,-6],edge,1);end()
  }
+ if(level===3||level===4){realmWall(pt,r,near,level===4);return}
  // Snow shelves, molten seams, dunes and fractured violet inlay.
  for(let j=0;j<68;j++){
   const t=j/68;
@@ -1009,8 +1240,17 @@ function gatehouse(lift=0){
  }
  end()
 }
+const arenaCache=new Map();
 function bakeArena(){
- const w=world,r=seed(934+level),hot=level===1,ice=level===2,voided=level===3;
+ if(arenaCache.has(level)){
+  const cached=arenaCache.get(level);
+  ground=cached.ground;front=cached.front;torches=cached.torches.map(t=>({...t}));
+  backdrop=null;dirtyInk=null;
+  if(!decal)decal=layer(W,H);else decal.getContext('2d').clearRect(0,0,W,H);
+  if(!potSprite)potSprite=layer(168,192,()=>{c.scale(2,2);c.translate(51-CX,76-CY);pot({x:0,y:0})});
+  return
+ }
+ const w=world,r=seed(934+level),hot=level===1,ice=level===2,voided=level===7;
  torches=[];
  paintFans();
  const tex=material();
@@ -1020,8 +1260,8 @@ function bakeArena(){
   at(CX,CY,0,1,Y);c.beginPath();c.ellipse(0,0,ARX+12,ARY+12,0,0,TAU);c.clip();
   rect(-710,-560,1420,1150,w.floor);
   glow(-90,-15,790,w.light+(level?'3a':'8b'));
-  for(let i=0;i<3600;i++){
-   let x=r(-660,660),y=r(-530,530),s=r(1,32);
+  for(let i=0;i<2400;i++){
+   let x=r(-660,660),y=r(-530,530),s=r(1,34);
    poly([x,y,x+s*.5,y-s*.3,x+s*2,y-3,x+s*r(1,2),y+6,x-5,y+3],r()>.48?w.light+'16':w.shade+'13')
   }
   paintBiome(w,r);
@@ -1047,7 +1287,7 @@ function bakeArena(){
     x=X;y=Z
    }
   }
-  for(let i=0;i<570;i++){
+  for(let i=0;i<420;i++){
    let a=r(0,TAU),d=r()**.35,s=r(1,8),x=cos(a)*ARX*d,y=sin(a)*ARY*d;
    if(d<.76)s*=.5;
    oval(x+2,y+2,s*1.45,s*.83,w.rock+'54');
@@ -1062,15 +1302,17 @@ function bakeArena(){
   // Wide washes and directional key light never need to be redrawn.
   if(level===1)for(let t of traps)glow(CX+t.x/K,CY+t.y*Y/K,180,'#ff60172e',.72);
   if(level===2)for(let j=0;j<4;j++)glow(302+j*294,240+(j%2)*230,309,'#98daff24',.46);
-  if(level===3)glow(CX,CY,543,'#984dc032',.72);
-  glow(913,329,622,['#ffe8b95a','#ffa96921','#b7ecff21','#b791ff28'][level],.72);
+  if(level===7)glow(CX,CY,543,'#984dc032',.72);
+  glow(913,329,622,['#ffe8b95a','#ffa96921','#b7ecff21','#82dfff38','#dfff7336',null,null,'#b791ff28'][level],.72);
 
   front=sceneLayer(()=>{coliseum(true,w,r);
-   c.save();c.globalCompositeOperation='source-atop';c.globalAlpha=.31;c.fillStyle=c.createPattern(tex,'repeat');c.fillRect(-180,-365,1800,1280);c.restore()
+   c.save();c.globalCompositeOperation='source-atop';c.globalAlpha=.31;c.fillStyle=getPattern(tex);c.fillRect(-180,-365,1800,1280);c.restore()
   });
  });
- backdrop=null;dirtyInk=null;decal=layer(W,H);
- potSprite=layer(168,192,()=>{
+ arenaCache.set(level,{ground,front,torches:torches.map(t=>({...t}))});
+ backdrop=null;dirtyInk=null;
+ if(!decal)decal=layer(W,H);else decal.getContext('2d').clearRect(0,0,W,H);
+ if(!potSprite)potSprite=layer(168,192,()=>{
   c.scale(2,2);c.translate(51-CX,76-CY);pot({x:0,y:0})
  })
 }
@@ -1876,22 +2118,29 @@ let motes=Array.from({length:84},()=>[rand(0,W),rand(0,H),rand(1,4.2),rand(0,6)]
 function air(menu){
  const kind=world.air;
  c.save();
+ const haloList=[];
  for(let [a,b,s,f] of motes){
   const x=(a+clock*s*(menu?11:4.2)+22*sin(clock+f)+W)%W,y=((b+clock*s*(kind==='snow'?17:menu?-20:-11))%H+H)%H;
   const flick=.52+.4*sin(f+clock*2.2);
   c.globalAlpha=flick;
-  if(kind==='rune'&&s>2.45){
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=flick*.36;
-   glow(x,y,s*4.2,'#c77dff55');c.restore();
+  if(kind==='rain'){
+   const dy=(b+clock*(284+62*s))%H;
+   line([x,dy,x-6,dy+s*6],'#b2f5ff78',1.2)
+  }else if(kind==='pollen'){
+   oval(x,y,s*.72,s*.48,f<2?'#ff92c9':'#e1ff79',null,0,f+clock);if(s>3)haloList.push([x,y,12,'#baff5a7a',flick*.65])
+  }else if(kind==='rune'&&s>2.45){
+   haloList.push([x,y,s*4.2,'#c77dff55',flick*.36]);
    at(x,y,f+clock*.45);line([-4,-7,-3,8,4,-2,-5,-4,4,-9],world.trim,1.5);end()
   }else{
    if(s>2.6){
-    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=flick*(menu||kind==='ember'?.48:.26);
-    glow(x,y,s*(menu?3.9:3.3),kind==='snow'?'#9ceeff55':menu||kind==='ember'?'#ff8d3066':'#ffd88a44');
-    c.restore()
+    haloList.push([x,y,s*(menu?3.9:3.3),kind==='snow'?'#9ceeff55':menu||kind==='ember'?'#ff8d3066':'#ffd88a44',flick*(menu||kind==='ember'?.48:.26)])
    }
    oval(x,y,s*(menu?.54:.44),s*(menu?1.32:.62),kind==='snow'?'#f0ffff':menu||kind==='ember'?'#ffcb68':world.light,null,0,.68)
   }
+ }
+ if(haloList.length){
+  c.globalCompositeOperation='lighter';
+  for(const [x,y,r,col,al] of haloList){c.globalAlpha=al;glow(x,y,r,col)}
  }
  c.restore()
 }
@@ -1905,13 +2154,13 @@ const FLAME_COLORS=[
 const flameAtlases=new Map();
 function fireSheet(id){
  if(flameAtlases.has(id))return flameAtlases.get(id);
- const colors=FLAME_COLORS[id],sheet=Array.from({length:24},(_,i)=>layer(128,164,()=>{
-   const a=i*TAU/24;
-   at(64,132);
+ const colors=FLAME_COLORS[id],N=16,sheet=Array.from({length:N},(_,i)=>layer(96,124,()=>{
+   const a=i*TAU/N;
+   at(48,99,0,.75,.75);
    // Smooth soft outer atmospheric bloom baked into the sprite
    c.save();c.globalCompositeOperation='lighter';
    let hb=c.createRadialGradient(0,-34,6,0,-34,60);
-   hb.addColorStop(0,colors[2]+'58');hb.addColorStop(.45,colors[1]+'30');hb.addColorStop(1,colors[0]+'00');
+   hb.addColorStop(0,colors[2]+'62');hb.addColorStop(.45,colors[1]+'34');hb.addColorStop(1,colors[0]+'00');
    oval(0,-34,58,64,hb);
    c.restore();
    const tongue=(x,b,w,h,t,colTop,colBot)=>{
@@ -1943,8 +2192,8 @@ function fireSheet(id){
    core.addColorStop(0,'#ffffff');core.addColorStop(.45,colors[3]+'d8');core.addColorStop(1,colors[2]+'00');
    oval(0,-15,15,24,core);
    // Floating glowing embers with soft micro-halos
-   for(let j=0;j<5;j++){
-    const u=(i/24+j*.343)%1,x=sin(6.5*j+u*4.2)*29,y=-10-u*110;
+   for(let j=0;j<4;j++){
+    const u=(i/N+j*.343)%1,x=sin(6.5*j+u*4.2)*29,y=-10-u*110;
     const ea=sin(u*PI);
     c.globalAlpha=ea*.65;oval(x,y,4.8,4.8,colors[1]);
     c.globalAlpha=ea*.95;oval(x,y,1.6,2.8,colors[3],null,0,sin(a+j)*.45)
@@ -1955,15 +2204,9 @@ function fireSheet(id){
 }
 function flame(x,y,h,id=0,phase=0,angle=0,width=1,t=clock){
  if(h<1)return;
- const f=((floor(t*30+phase*17)%24)+24)%24,sc=h/96;
+ const f=((floor(t*24+phase*11)%16)+16)%16,sc=h/72;
  at(x,y,angle,sc*width,sc);
- c.save();c.globalCompositeOperation='lighter';
- const g=c.createRadialGradient(0,-28,4,0,-28,54);
- const pal=FLAME_COLORS[id];
- g.addColorStop(0,pal[2]+'42');g.addColorStop(.55,pal[1]+'1e');g.addColorStop(1,pal[0]+'00');
- oval(0,-28,52,58,g);
- c.restore();
- c.drawImage(fireSheet(id)[f],-64,-132);end()
+ c.drawImage(fireSheet(id)[f],-48,-99);end()
 }
 const elementOf=k=>['wolf','guard','king'].includes(k)?1:['eye','shade','judge'].includes(k)?2:0;
 let plumes=[];
@@ -2004,7 +2247,7 @@ function fireBed(x,y,r,t){
  end()
 }
 function flames(near){
- const id=level===2?1:level===3?2:0;
+ const id=level===2||level===3?1:level===7||level===4?2:0;
  const intensity=bossAtmo*(enemies.find(e=>e.boss)?.phase||1);
 
  const warmOuter=id===1?'#6ee0ff28':id===2?'#c06cff2c':'#ff8d2e2e';
@@ -2056,12 +2299,14 @@ const omens=[
  ['#23091b','#ff4022','#ffbc57','#ffedd1'],
  ['#16061c','#ff3503','#ff8b18','#ffedaa'],
  ['#061039','#238bff','#5fffe6','#ddfcff'],
+ ['#06132b','#0caafa','#a2faff','#ffffcb'],
+ ['#0c1b1b','#74c152','#ed75e3','#e0ffab'],null,null,
  ['#0a0326','#aa29ff','#ff69e7','#f5e1ff']
 ];
 let phaseLight;
 function stageLight(){
  const b=enemies.find(e=>e.boss&&e.hp>0),phase=b?.phase||1,a=bossAtmo;
- const [dark,fire,hot,white]=omens[level],sun=['#fff2bd','#ff7b23','#9bdcff','#c88fff'][level];
+ const [dark,fire,hot,white]=omens[level],sun=['#fff2bd','#ff7b23','#9bdcff','#adfaff','#c8ff90',null,null,'#c88fff'][level];
  const u=sin(clock*.35)*24,ph=phase-1;
  c.save();
  if(a<.98){
@@ -2098,16 +2343,14 @@ function stageLight(){
   c.globalAlpha=a*(.49+.1*ph+.13*flick);
   oval(CX,CY-1,ARX-4,ARY*Y-3,null,fire+'80',9);
   oval(CX,CY-1,ARX-4,ARY*Y-3,null,hot,1.6);
-  for(let i=0;i<40;i++){
-   const arc=i*TAU/40;
+  for(let i=0;i<20;i++){
+   const arc=i*TAU/20;
    const [x,y]=ringPt(arc,-9,-2);
    const v=.5+.5*cos(clock*(1.3+.35*ph)+arc*6);
-   c.globalAlpha=a*(.26+.56*v);
-   glow(x,y,30+v*39,fire+'ac',.66);
-   if(i%2===0){
-    at(x,y,atan2(ARY*Y*cos(arc),-ARX*sin(arc)));
-    poly([-12,0,0,-5,12,0,0,5],hot+'cb',white,1);end()
-   }
+   c.globalAlpha=a*(.28+.54*v);
+   glow(x,y,44+v*42,fire+'ac',.66);
+   at(x,y,atan2(ARY*Y*cos(arc),-ARX*sin(arc)));
+   poly([-12,0,0,-5,12,0,0,5],hot+'cb',white,1);end()
   }
   c.restore();
   if(b){
@@ -2135,7 +2378,7 @@ function stageLight(){
     for(let i=0;i<=50;i++)points.push(-100+34*i,125+47*sin(i*.2+clock*.54+j)+20*cos(i*.47-clock*.3)+j*22);
     poly([-110,-100,...points,1610,-100],grad(0,-100,0,260,'#175fff00','#34eac641','#56fff100'))
    }
-  }else if(level===3){
+  }else if(level===7){
    for(let s of [-1,1]){
     at(CX+567*s,111,.25*s,.77,.59);
     glow(0,0,155,'#ca48ff87');oval(0,0,47,47,'#0d021fe3','#ff92fb',2);
@@ -2143,7 +2386,7 @@ function stageLight(){
     end()
    }
   }
-  for(let i=0;i<54+ph*17;i++){
+  for(let i=0;i<34+ph*10;i++){
    const q=(i*.61803+clock*(.092+i%5*.012))%1,
     x=level===2?((i*161+q*957)%1720)-135:((i*147.3+sin(i+q*6)*44)%1660)-104,
     y=level===2?q*960-120:818-q*940;
@@ -2176,13 +2419,13 @@ function drawBase(){
   c.drawImage(ground,-180,-365,1800,1280);c.drawImage(decal,0,0);c.drawImage(front,-180,-365,1800,1280);
   end();
   // Darken arena background slightly so rim lights, torches, sparks and telegraphs stand out cleanly.
-  rect(0,0,W,H,['#200c140c','#10051814','#0b0b260d','#08041210'][level]);
+  rect(0,0,W,H,['#200c140c','#10051814','#0b0b260d','#04193813','#0a301418',null,null,'#08041210'][level]);
   rect(0,0,W,H,grad(0,0,0,H,'#09040c0c','#09040c00','#09040c18'));
   c.drawImage(vignette,0,0);
   const edge=c.createRadialGradient(W/2,H/2,H*.34,W/2,H/2,W*.62);
   edge.addColorStop(0,'#09030b00');edge.addColorStop(1,'#07020a4a');
   rect(0,0,W,H,edge);
-  c.save();c.globalAlpha=.05;rect(0,0,W,H,c.createPattern(grainTile,'repeat'));c.restore();
+  c.save();c.globalAlpha=.05;rect(0,0,W,H,getPattern(grainTile));c.restore();
   rect(0,0,W,136,grad(0,0,0,136,'#0e0910b0','#0f0a1000'));
   end();c=old;dirtyInk=null
  }
@@ -2234,7 +2477,7 @@ function menuScene(){
  }
  label('VE',1,0,34,GOLD,'center',3.6);end();end();
  const sub=mode==='playmenu';
- label(sub?'KAMPANYA':'DÖRT ZİNCİR',338,344,24,GOLD,'center',4);
+ label(sub?'KAMPANYA':'ARENA',338,344,24,GOLD,'center',4);
  for(let s of [-1,1]){
   at(338,344,0,s,1);line([115,0,196,0],'#bb844b',1.6);
   poly([118,0,126,-4,134,0,126,4],GOLD);end()
@@ -2310,10 +2553,10 @@ function homePanel(){
   end()
  });
  const y=729;
- label(currentRank()+'   •   '+meta.chains+' / 4 ZİNCİR',338,y,18,'#ebc290','center',1.7);
- for(let i=0;i<4;i++){
-  const x=338+(i-1.5)*30;
-  if(i<3)line([x+7,y+26,x+23,y+26],'#926033',2);
+ label(currentRank()+'   •   '+meta.chains+' / 8 EVREN',338,y,18,'#ebc290','center',1.7);
+ for(let i=0;i<8;i++){
+  const x=338+(i-3.5)*30;
+  if(i<7)line([x+7,y+26,x+23,y+26],'#926033',2);
   poly([x-7,y+26,x,y+19,x+7,y+26,x,y+33],i<meta.chains?GOLD:'#271a1d','#bc8950',1.6)
  }
  const hints=gpActive?padName(0)+'  Seç     '+padName(1)+'  Geri     '+padName(8)+'  Kontroller':touchUI?'':'↑ ↓   Gezin      Enter   Seç      K   Kontroller';
@@ -2363,7 +2606,7 @@ function hush(){
  voices.clear();beat=beatWait=0
 }
 function note(freq,to,len,vol,type='sine',rise=.006,track=fxGain,delaySec=0){
- if(muted||!ctx||!bus||ctx.state!=='running')return;
+ if(muted||!ctx||!bus||ctx.state!=='running'||voices.size>40)return;
  const time=ctx.currentTime+delaySec,env=ctx.createGain();
  let src,filter,osc;
  if(type==='noise'){
@@ -2418,7 +2661,7 @@ const music=[
  {base:82.41,step:.298,tone:'sine',notes:[12,19,15,22,17,10,14,7],drum:[0,6,8,14]},
  {base:61.74,step:.206,tone:'sine',notes:[0,12,6,10,15,7,18,13],drum:[0,3,7,10,13]}
 ];
-CHAPTERS.forEach((w,i)=>w.music=music[i]);
+CHAPTERS.forEach((w,i)=>w.music=music[[0,1,2,2,0,0,0,3][i]]);
 function musicNote(f,to,len,vol,type,rise){note(f,to,len,vol,type,rise,musicGain)}
 function song(dt){
  beatWait-=dt;if(beatWait>0)return;
@@ -2463,7 +2706,7 @@ function mobileLayout(){
   ['attack',1312+a,657,83,'SALDIR'],['dash',1149+a,711,60,'ATIL'],
   ['guard',1334+a,486,61,'SAVUŞTUR'],['rage',1172+a,555,59,'ÖFKE'],['jump',1011+a,660,58,'ZIPLA'],
   ...(hero?.reserve?[['swap',1020+a,509,57,'DEĞİŞ']]:[]),
-  ...SKILLS.map((_,i)=>['s'+i,284+i*111-a,737,50])
+  ...SKILLS.slice(0,skillCount()).map((_,i)=>['s'+i,284+i*111-a,737,50])
  ]
 }
 function touchStart(e){
@@ -2548,11 +2791,11 @@ function nearest(from){
  }
  return target
 }
-const stats={spear:[56,164],axe:[92,99],imp:[40,179],mage:[64,98],wolf:[68,187],guard:[94,112],shade:[73,151],eye:[77,99],champ:[340,144],golem:[415,101],king:[480,136],judge:[560,147]};
+const stats={volt:[68,153],kite:[48,157],tempest:[450,132],thorn:[77,134],bloom:[54,146],queen:[432,126],spear:[56,164],axe:[92,99],imp:[40,179],mage:[64,98],wolf:[68,187],guard:[94,112],shade:[73,151],eye:[77,99],champ:[340,144],golem:[415,101],king:[480,136],judge:[560,147]};
 let inFury=false,inSkill=false,slow=0,bolts=[],vortex=null,chain=null,leap=null,fire=null,stopT=0;
 const SKILLS=[['GİRDAP',11,'#b46bff'],['ZİNCİR',8,'#ffc567'],['METEOR',14,'#ff6a2a'],['ZAMAN KIR',32,'#7ef3ff']];
 const alive=()=>enemies.filter(e=>e.hp>0&&e.spawn<=0);
-const slot=i=>touchUI?[284+i*111-wing,737]:[20,592+i*52];
+const slot=i=>touchUI?[284+i*111-wing,737]:[60+i*88,750];
 function pick(range){
  return alive().filter(e=>dist(e,hero)<range&&cos(angle(hero,e)-hero.a)>.3).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]
 }
@@ -2562,7 +2805,8 @@ function aim(d){
 }
 function jump(to,dur,h,r,dmg,burn){leap={fx:hero.x,fy:hero.y,tx:to.x,ty:to.y,t:0,dur,h,r,dmg,burn};sound('jump')}
 function skill(i){
- const p=hero;if(mode!=='play'||!skillOpen(i)||p.scd[i]>0||leap||chain)return;
+ const p=hero; if(!Number.isInteger(i)||!SKILLS[i])return;
+ if(mode!=='play'||!skillOpen(i)||p.scd[i]>0||leap||chain)return;
  p.a=facing(p,pad.dx,pad.dy);
  (p.facingArt??=newHeading()).aimHold=.24;p.facingArt.goal+=arcDelta(p.facingArt.goal,p.a);
  if(i===0){vortex={...aim(260),t:1.1,tick:0};sound('fury')}
@@ -2575,7 +2819,7 @@ function skill(i){
  if(i===2)jump(aim(300),.55,190,150,36,true);
  if(i===3){stopT=2;ring(p.x,p.y,520,'#7ef3ff',.6);sound('reflect');num(p,'ZAMAN DURDU','#7ef3ff')}
  cancelWindup(p);
- p.scd[i]=SKILLS[i][1]*(hasPerk(20)?.88:1)*(p.skillCdr||1);
+ (p.castDuration??=[])[i]=p.scd[i]=SKILLS[i][1]*(hasPerk(20)?.88:1)*(p.skillCdr||1);
  if((p.tracks?.mistik||0)>=3){healPlayer(8);const t=alive().slice(0,2);t.forEach(e=>{bolts.push({a:p,b:e,life:.2});hit(e,round(16*p.power),angle(p,e),220,.2,false,true)})}
 }
 function blast(o,r,dmg,push){
@@ -2932,39 +3176,85 @@ function skillArt(){
  for(let b of bolts){const x=CX+b.a.x,y=CY+b.a.y*Y-35,X=CX+b.b.x,Z=CY+b.b.y*Y-35;
   line([x,y,(x+X)/2+rand(-22,22),(y+Z)/2+rand(-22,22),X,Z],'#bff4ff',5)}
 }
+function abilityGlyph(i,col){
+ const light='#fff5d7',dark='#150f20',shine=grad(-14,-20,8,20,'#ffffff',col,col,'#fff4bf');
+ if(i===0){
+  for(let j=0;j<3;j++){
+   at(0,0,j*TAU/3);
+   art('M-5 -1C-16 -12 -4 -24 14 -19Q-6 -17 2 -7Q-4 -7 -5 -1Z',shine,dark,1.1);
+   art('M-12 -3Q-17 -16 -2 -23Q-20 -19 -12 -3Z',col,null);end()
+  }
+  oval(0,0,4,4,light);glow(0,0,10,col+'80')
+ }else if(i===1){
+  at(0,0,.76);
+  for(const s of [1,-1]){
+   at(0,0,0,1,s);
+   const link='M-7 -9V-15A7 7 0 0 1 7 -15V-9A7 7 0 0 1 -7 -9Z';
+   art(link,null,dark,7);art(link,null,col,4.5);
+   art('M-7 -10V-15Q-7 -22 0 -22',null,light,1.6);end()
+  }
+  line([0,-8,0,8],dark,8);line([0,-8,0,8],light,4.5);end()
+ }else if(i===2){
+  art('M-20 5L-6 -15L-7 -7L17 -21L11 -9L22 -13L4 13Q-5 25 -17 16Q-22 12 -20 5Z',shine,dark,1.5);
+  art('M-15 5L7 -12L1 0L12 -5L-4 12Z','#ffdf69',null);
+  oval(-8,8,9,9,'#6c1e22',light,1.9);
+  poly([-14,7,-8,2,-2,7,-6,13,-12,12],'#ff7027');line([-13,6,-9,3,-6,4],light,2)
+ }else{
+  for(const s of [-1,1]){
+   at(0,0,0,1,s);
+   art('M-12 -17Q-13 -6 0 0Q13 -6 12 -17Z','#173452',col,2.3);
+   poly([-9,-12,9,-12,0,-2],s===1?col:light);
+   line([-15,-18,15,-18],light,3.5);end()
+  }
+  line([0,-2,0,10],light,1.5)
+ }
+}
+// Keep the track and medallion static. Only the recharge arc and number change.
+const abilityFaces=new Map();
+function abilityFace(i,col){
+ if(!abilityFaces.has(i))abilityFaces.set(i,layer(176,176,()=>{
+  at(88,88,0,2);
+  const rim=grad(-14,-36,15,38,'#fff2b8','#9b612e','#432333','#d99750','#ffe7ac');
+  oval(0,1,39,39,'#100a15',INK,2.6);
+  oval(0,0,38,38,null,rim,2);
+  oval(0,0,34,34,null,'#392d3c',4.5);
+  oval(0,0,30,30,grad(0,-29,0,29,'#302039','#100e1d','#20131a'),rim,1.3);
+  glow(0,2,31,col+'77');
+  for(let j=0;j<12;j++){
+   at(0,0,j*PI/6);line([0,-29,0,-27],col+'95',1.5);end()
+  }
+  abilityGlyph(i,col);end()
+ }));
+ return abilityFaces.get(i)
+}
 function skillBar(){
  SKILLS.forEach(([name,full,col],i)=>{
-  const [x,y]=slot(i),cd=hero.scd[i],ready=cd<=0,key=gpActive?['↑','↓','←','→'][i]:String(i+1),left=ready?'':String(Math.ceil(cd));
-  if(!skillOpen(i)){
-   at(x,y);
-   if(touchUI)oval(0,0,47,47,'#120f17dc','#71594a',2);
-   else{poly([0,7,7,0,241,0,250,9,250,37,241,46,7,46,0,39],'#150e17e0','#735647',1.3);c.translate(23,22)}
-   if(touchUI)c.translate(0,-10);
-   art('M-7 -1V-6A7 7 0 0 1 7 -6V-1',null,'#cfaf79',3);
-   art('M-11 -2H11V12H-11Z','#bea273',INK,1.5);
-   oval(0,4,2.6,2.6,INK);line([0,4,0,8],INK,2);
-   if(touchUI)label('ZİNCİR '+roman[i],0,29,14,'#d1b98e','center',.2);
-   else{
-    label(name,28,0,17,'#b5a59a','left',.4);
-    label('ZİNCİR '+roman[i],211,0,15,'#d1b98e','right',.4)
-   }
-   end();return
+  if(!skillOpen(i))return;
+  const [x,y]=slot(i),cd=hero.scd[i],ready=cd<=0;
+  const duration=hero.castDuration?.[i]||full;
+  const progress=clamp(1-cd/duration,0,1),angle=-PI/2+TAU*progress;
+  const key=gpActive?['↑','↓','←','→'][i]:String(i+1);
+  at(x,y,0,touchUI?1.24:1);
+  if(ready)glow(0,0,51,col+'59');
+  c.drawImage(abilityFace(i,col),-44,-44,88,88);
+  if(!ready){
+   oval(0,0,29,29,'#090615bc');
+   label(String(Math.ceil(cd)),0,0,26,CREAM,'center',0,4)
   }
-  if(touchUI){
-   oval(x,y,49,49,held('s'+i)?'#793023':'#150f19f2',ready?col:'#786158',3);
-   oval(x,y,43,43,null,col+'55',1.5);
-   if(ready)rune(24+i,x,y-11,1.13,col);
-   else{let arc=new Path2D();arc.arc(x,y,47,-PI/2,TAU*clamp(1-cd/full,0,1)-PI/2);paint(arc,null,col,4);label(left,x,y-9,28,CREAM)}
-   label(name,x,y+20,16,CREAM,'center',.3,2)
-  }else{
-   at(x,y);
-   poly([0,7,7,0,241,0,250,9,250,37,241,46,7,46,0,39],grad(0,0,0,46,'#281d2afb','#110e17ee'),ready?col+'b0':'#654e46',1.4);
-   rect(6,42,237*clamp(1-cd/full,0,1),2.5,col);
-   sealIcon(23,22,19,ready?col:'#9a8277');rune(24+i,23,22,.79,ready?col:'#a5918b');
-   label(name,51,22,19,ready?CREAM:'#bcada6','left',.55);
-   label(ready?'HAZIR':left+' sn',201,22,15,ready?col:CREAM,'right',.2);
-   poly([211,9,237,9,241,13,241,35,211,35],'#110c14','#896749',1.3);
-   label(key,226,22,18,CREAM,'center',0);end()
+  if(progress>0){
+   const arc=new Path2D();arc.arc(0,0,34,-PI/2,angle);
+   paint(arc,null,col,4.3);
+   if(!ready){
+    const dx=34*cos(angle),dy=34*sin(angle);
+    glow(dx,dy,10,col+'ce');oval(dx,dy,2.6,2.6,'#fffbe5')
+   }
+  }
+  const w=touchUI?40:16;
+  poly([-w+5,-62,w-5,-62,w,-57,w,-44,w-5,-39,-w+5,-39,-w,-44,-w,-57],'#16111ff7',ready?'#efc478':'#90775d',1.65);
+  label(touchUI?name:key,0,-50,touchUI?13:gpActive?22:18,CREAM,'center',0,1.5);
+  end();
+  if(!touchUI&&!gpActive&&within(x,y,78,78)&&mode==='play'){
+   const cx=max(77,x);rect(cx-67,y-97,134,27,'#130e1bee');label(name,cx,y-83,16,col,'center',.5)
   }
  })
 }
@@ -3018,6 +3308,8 @@ function resetTransient(){
  afterimages=[];xpOrbs=[];xpFlash=capstoneT=0;hasteT=0;bloomPulse=punchZoom=bossAtmo=bossCinema=0;bloomX=W/2;bloomY=H/2;freeze=shakeX=shakeY=hurtTint=delay=noticeTime=hitCombo=hitComboTimer=0;combo=-1;clock=elapsed=slow=stopT=0;spellEnds=[];chainGrip=null;vortex=chain=leap=fire=null;bolts=[]
 }
 function loadChapter(i){
+ if(CHAPTERS[i]?.planned||!CHAPTERS[i])throw Error('Unavailable arena');
+ if(gameMode==='campaign')clearedThisRun=i;
  cycles.clear();level=i;resetSeals();world=CHAPTERS[level];traps=world.sites.map(([x,y],j)=>({x:x*K,y:y*K,t:j*.73,active:true,r:world.type==='void'?42:48}));
  props=[];
  for(let j=0;j<16;j++){
@@ -3031,11 +3323,13 @@ function main(){
  menuFocus=0;menuPointer=false;
  awardedWeapon=null;resetTransient();loadChapter(0);mode='menu';hero=null;wave=0;score=kills=runTime=deathCount=0
 }
-let weaponCardIdx=0,awardedWeapon=null,waveStart=null,bossReward=false,chainUnlocked=false,victoryGift=null;
+let weaponCardIdx=0,awardedWeapon=null,waveStart=null,bossReward=false,newSkill=-1,victoryGift=null;
 const bossWave=()=>gameMode==='campaign'&&wave===world.waves.length+1;
-const skillCount=()=>max(meta.chains,gameMode==='campaign'?level:0);
-const skillOpen=i=>i>=0&&i<SKILLS.length&&i<skillCount();
-const needsSkill={14:1,15:0,20:0,23:3};
+const unlockAt=[2,4,6,8];
+let clearedThisRun=0;
+const skillCount=()=>floor(clamp(gameMode==='campaign'?clearedThisRun:meta.chains,0,8)/2);
+const skillOpen=i=>Number.isInteger(i)&&i>=0&&i<SKILLS.length&&i<skillCount();
+const needsSkill={14:1,15:0,20:0,23:3,26:0};
 const usablePerk=id=>!(id in needsSkill)||skillOpen(needsSkill[id]);
 const legendaryIds=[12,13,14,15,23,24,25,26];
 
@@ -3105,14 +3399,16 @@ const AFFIX_INFO={
 };
 const AFFIX_POOL=['hizli','zirhli','atesli','kanli','buzlu','delen'];
 // One step per encounter, including each ruler. Rank modifies combat stats, never level.
-const chapterStart=CHAPTERS.map((_,i)=>CHAPTERS.slice(0,i).reduce((n,w)=>n+w.waves.length+1,0));
+const chapterStart=CHAPTERS.map((_,i)=>i*6);
 const encounterLevel=()=>gameMode==='endless'?endlessWave:chapterStart[level]+wave;
 const threatText=()=>'DÜŞMAN SV. '+encounterLevel();
-const BODY={spear:1,axe:1.2,imp:.96,mage:1.08,wolf:.96,guard:1.14,shade:1.13,eye:1.09};
+const BODY={volt:1,kite:.86,thorn:1.05,bloom:.81,spear:1,axe:1.2,imp:.96,mage:1.08,wolf:.96,guard:1.14,shade:1.13,eye:1.09};
 const RANK_HP=[1,1.14,1.32,1.54], RANK_DMG=[1,1.05,1.11,1.18];
 // Absolute campaign multipliers. Avoid multiplying the normal wave curve
 // again by chapter, rank and an extra final-phase damage bonus.
 const BOSS_BALANCE={
+ tempest:{damage:1.93,move:1.28,tell:.94,rest:.96,minTell:.58,minRest:.76,phase:.04,hitCap:.225},
+ queen:{damage:2.02,move:1.23,tell:.92,rest:.91,minTell:.57,minRest:.73,phase:.042,hitCap:.23},
  // Minimum timings are seconds. The damage cap is a fraction of maximum hero HP.
  champ: {damage:1.06,move:1.15,tell:1.08,rest:1.10,minTell:.62,minRest:.91,phase:.030,hitCap:.18},
  golem: {damage:1.61,move:1.34,tell: .97,rest: .90,minTell:.60,minRest:.82,phase:.040,hitCap:.20},
@@ -3269,7 +3565,7 @@ function nextWave(restoring=false){
  if(endless){
   endlessWave++;wave=((endlessWave-1)%3)+1;
   if(endlessWave>1&&wave===1){
-   loadChapter(((endlessWave-1)/3)%CHAPTERS.length);
+   loadChapter(liveWorlds[((endlessWave-1)/3)%liveWorlds.length]);
    hero.x=0;hero.y=55;healPlayer(round(hero.max*.25))
   }
   if(endlessWave>meta.bestEndless){meta.bestEndless=endlessWave;saveMeta()}
@@ -3317,7 +3613,7 @@ function addScore(n){
 function finish(){
  delay=0;addScore(500*(level+1));hush();sound('gong');release();shots=[];
  awardedWeapon=null;
- if(level<3){
+ if(level<BOSS_WEAPON_ORDER.length-1){
   const nextW=BOSS_WEAPON_ORDER[level+1];
   if(nextW){
    awardedWeapon=nextW;
@@ -3325,13 +3621,14 @@ function finish(){
    if(!meta.unlocked.includes(nextW))meta.unlocked.push(nextW);
   }
  }
- chainUnlocked=level+1>meta.chains;
- if(chainUnlocked)meta.chains=level+1;
+ clearedThisRun=level+1;newSkill=unlockAt.indexOf(clearedThisRun);
+ meta.chains=max(meta.chains,clearedThisRun);
  saveMeta();
+ if(!chapterEnd(level))healPlayer(round(hero.max*.25));
  openChoice(true)
 }
 function closeBossReward(card){
- if(level===CHAPTERS.length-1){
+ if(chapterEnd(level)){
   victoryGift=card;mode='win';
   for(let i=0;i<11;i++)burst(rand(-585,585),rand(-280,320),GOLD,23,395)
  }else{
@@ -3359,7 +3656,7 @@ function legendaryOffer(){
  if(other.length)draw(other);
  while(hand.length<3&&pool.length)draw(pool);
  // Older saves can already own every divine card.
- const reserve=[...bossBoons];
+ const reserve=bossBoons.filter((b,i)=>usablePerk(i+24));
  while(hand.length<3){
   const b=choose(reserve);reserve.splice(reserve.indexOf(b),1);
   hand.push({...b,kind:'blessing',rarity:'epic',badge:'EFSANEVİ',apply:()=>{b.effect(hero);addTrackPoint(b.track)}})
@@ -3734,7 +4031,7 @@ function hit(e,n,a,push=0,stun=0,crit=false,byPlayer=false,finishing=false,conta
  e.hp-=n;e.flash=crit?.085:.06;e.recoil=cos(a);e.hitDir=a;e.hitSnap=crit?1.28:1;e.sinceHit=0;
  if(!contactFX)slashFlashFx(e.x,e.y,a,crit?'#ffcf54':'#fff7d6',crit?1.35:e.boss?1.25:.95,e.z||26);
  if(crit&&!contactFX)slashFlashFx(e.x,e.y,a+PI*.46,'#fff8d6',1.05,e.z||26);
- if(push&&e.hp>0)stain(e,level===3?'#571459':'#8d2427',7);
+ if(push&&e.hp>0)stain(e,level===7?'#571459':'#8d2427',7);
  if(push){
   let v=push*(e.boss?(e.wind>0||e.lunge>0||e.broken>0?.025:.145):1/m);e.vx=(stopT>0?e.vx:0)+cos(a)*v;e.vy=(stopT>0?e.vy:0)+sin(a)*v;e.knock=.34;
   if(push>=900||crit)puffFx(e.x-cos(a)*14,e.y-sin(a)*14,world.light,crit?1.15:.85,-cos(a)*70,-sin(a)*70)
@@ -3780,7 +4077,7 @@ function hit(e,n,a,push=0,stun=0,crit=false,byPlayer=false,finishing=false,conta
   }
   if(e.boss||e.elite||e.k==='imp'||e.affixes?.includes('atesli'))ignite(e.x,e.y,e.boss?194:e.elite?90:61,e.affixes?.includes('atesli')?0:elementOf(e.k),e.boss?.83:.44);
   if(e.k==='imp')dropZone(e.x,e.y,{r:48,life:1.3,dmg:round(4*(e.dmgMult||1)),tick:.55,kind:'lava',src:e});
-  stain(e,level===3?'#45094e':'#801824',e.boss?44:23);
+  stain(e,level===7?'#45094e':'#801824',e.boss?44:23);
   burst(e.x,e.y,world.trim,e.boss?58:18,340);ring(e.x,e.y,82,CREAM);
   // All simultaneous kills share one additional pause, after weapon contact.
   if(!e.boss&&mode==='play'&&(e.k!=='imp'||e.tagged))killStop=KILL_STOP;
@@ -3799,7 +4096,7 @@ const SEAL_CD=11,SEAL_RADIUS=58,SEAL_REACH=440,SEAL_CLEAR=280;
 let seals=[],sealCD=0,sealCast=null,sealUsed=false,slamPrint=null;
 function resetSeals(){
  const y=level===1?195:-185;
- seals=level===3?[{x:335,y:185},{x:-335,y:185}]:[{x:335,y},{x:-335,y:-y}];
+ seals=level===7?[{x:335,y:185},{x:-335,y:185}]:[{x:335,y},{x:-335,y:-y}];
  sealCD=0;sealCast=slamPrint=null
 }
 function crossSeal(x,y,p){
@@ -4209,7 +4506,7 @@ function triggerSlam(){
  burst(p.x,p.y,world.light,28,360,0,PI);burst(p.x,p.y,GOLD,18,280,0,PI);
  for(let i=0;i<10;i++){const da=i*TAU/10;puffFx(p.x+cos(da)*34,p.y+sin(da)*34,world.light,1.45,cos(da)*190,sin(da)*190)}
  slashFlashFx(p.x,p.y,-PI/2,'#ffe9a6',1.6,18);slashFlashFx(p.x,p.y,PI/4,'#ff9e42',1.4,14);
- stain(p,level===3?'#3b1c4f':'#6a412e',42);
+ stain(p,level===7?'#3b1c4f':'#6a412e',42);
  sound('slam');jolt(p.a,14);freeze=.055;cheer=max(cheer,.55);pulseBloom(p.x,p.y,.34,'#ffcf70');
  let hitCount=0;
  for(let e of enemies){
@@ -4418,6 +4715,22 @@ function movePlayer(dt){
 // action geometry drives both the telegraph and the hit test, so every colour has meaning:
 // amber = parryable, crimson = unblockable.
 const attacks={
+ spark:{type:'line',len:205,width:35,time:.56,dmg:15,recover:.86,name:'Yıldırım Mızrağı'},
+ surge:{type:'rush',len:376,width:41,time:.82,dmg:17,recover:1.15,name:'Akım Hücumu'},
+ javelin:{type:'shot',len:840,width:11,time:.77,dmg:12,recover:1.24,count:3,spread:.22,spd:340,name:'Gök Mızrakları'},
+ flashbolt:{type:'rain',len:70,count:2,time:1.04,minTime:.84,dmg:16,recover:1.38,name:'Şimşek'},
+ thunder:{type:'rain',len:79,count:5,time:1.12,minTime:.96,dmg:21,recover:1.12,name:'Yıldırım Fırtınası',hint:'İşaretli zeminden çık'},
+ cage:{type:'rain',layout:'cage',len:93,count:9,time:1.36,minTime:1.1,dmg:22,recover:1.22,name:'Yıldırım Kafesi',hint:'Kafesin merkezinde kal'},
+ skyfan:{type:'shot',len:930,width:14,time:.94,dmg:17,recover:1.04,count:5,spread:.24,spd:366,name:'Gök Gürültüsü'},
+ tempestRush:{type:'rush',len:660,width:55,time:1.04,dmg:21,recover:1.2,name:'Fırtına Hamlesi',track:.18},
+ briar:{type:'arc',len:174,width:1.16,time:.64,dmg:16,recover:1,name:'Diken Orağı'},
+ root:{type:'line',len:246,width:36,time:.73,dmg:17,recover:1.1,name:'Sarmaşık'},
+ pollen:{type:'shot',len:830,width:13,time:.78,dmg:12,recover:1.27,count:3,spread:.26,spd:275,name:'Spor Kümesi'},
+ pod:{type:'rain',len:64,count:1,time:1.05,minTime:.86,dmg:12,recover:1.46,name:'Zehir Tohumu',pool:{r:59,life:2.8,dmg:4,tick:.72,kind:'venom'}},
+ garden:{type:'rain',len:79,count:5,time:1.18,minTime:.94,dmg:18,recover:1.31,name:'Asma Bahçeler',hint:'Mor halkalardan çık',pool:{r:70,life:3.2,dmg:5,tick:.68,kind:'venom'},poolEvery:2},
+ lotus:{type:'rain',layout:'lotus',len:98,count:9,time:1.37,minTime:1.1,dmg:22,recover:1.36,name:'Çiçek Halkası',hint:'Kraliçenin yanına gir',pool:{r:64,life:2.28,dmg:4,tick:.72,kind:'venom'},poolEvery:3},
+ thorns:{type:'shot',len:870,width:12,time:.92,dmg:16,recover:1.07,count:7,spread:.25,spd:311,name:'Diken Yelpazesi'},
+ whip:{type:'arc',len:238,width:1.4,time:.82,dmg:21,recover:1.07,name:'Kök Kırbacı'},
  iron_run:{type:'rush',len:820,width:60,time:.98,minTime:.83,dmg:25,recover:1.14,track:.22,name:'Demir Hücum',hint:'Savuştur veya yana atıl'},
  ember_crown:{type:'annulus',len:510,inner:158,time:1.32,minTime:1.12,dmg:27,recover:1.24,name:'Kor Çemberi',hint:'Golem’e yaklaş'},
  twin_frost:{type:'mirror',len:900,width:13,time:1.16,minTime:1,dmg:17,recover:1.14,count:3,spread:.26,spd:325,chill:true,name:'İkiz Ayaz',hint:'İki yönden gelen mızraklara dikkat'},
@@ -4497,6 +4810,10 @@ const attacks={
  last_verdict:{type:'cross',len:1420,width:24,time:.96,dmg:28,recover:1.0,count:8,name:'Son Hüküm'}
 };
 const ENEMY_KITS={
+ volt:{title:'Akım Lejyoneri',min:110,max:226,orbit:.32,moves:['spark','surge','spark'],eliteMoves:['surge','spark','flashbolt']},
+ kite:{title:'Gök Kanadı',min:245,max:406,orbit:.6,moves:['javelin','flashbolt','javelin'],eliteMoves:['flashbolt','javelin','javelin']},
+ thorn:{title:'Diken Muhafızı',min:134,max:221,orbit:.31,moves:['root','briar','briar'],eliteMoves:['root','briar','pollen']},
+ bloom:{title:'Spor Saçan',min:245,max:422,orbit:.38,moves:['pollen','pod','pollen'],eliteMoves:['pod','pollen','pod']},
  spear:{title:'Lejyon Mızrakçısı',passive:'Uzun menzil • Falanj atılımı',min:120,max:235,orbit:.32,
   moves:['stab','spear_sweep','stab','spear_lunge'],eliteMoves:['stab','spear_sweep','phalanx','spear_lunge','stab']},
  axe:{title:'Kadim Baltacı',passive:'Kan Hırsı: yaralandıkça öfkelenir',min:85,max:190,orbit:.18,frenzy:true,
@@ -4515,6 +4832,8 @@ const ENEMY_KITS={
   moves:['beam','gaze_nova','beam','eye_ring'],eliteMoves:['gaze_sweep','gaze_nova','eye_ring','beam','gaze_sweep']}
 };
 const BOSS_PATTERNS={
+ tempest:{1:['skyfan','tempestRush','thunder','spark'],2:['cage','skyfan','thunder','tempestRush'],3:['thunder','tempestRush','skyfan','cage','surge']},
+ queen:{1:['thorns','root','garden','whip'],2:['lotus','whip','thorns','garden'],3:['garden','thorns','lotus','whip','thorns']},
  champ:{
   1:['iron_run','spear_fan','whirl','champ_thrust','champ_slam'],
   2:['champ_slam','spear_fan','iron_run','whirl','champ_thrust','spear_cross'],
@@ -4556,7 +4875,7 @@ function movesFor(e){
  if(!kit)return ['stab'];
  return e.tier>=2&&kit.eliteMoves?kit.eliteMoves:kit.moves
 }
-const ZONE_COLORS={lava:'#ff7a1e',ice:'#8fe8ff',void:'#c77dff',fire:'#ff8a2a'};
+const ZONE_COLORS={venom:'#b0ff4e',lava:'#ff7a1e',ice:'#8fe8ff',void:'#c77dff',fire:'#ff8a2a'};
 function dropZone(x,y,o={}){
  const k=max(1,hypot(x/(RX-24),y/(RY-24)));x/=k;y/=k;
  const life=o.life||2;
@@ -4639,7 +4958,13 @@ function startAttack(e,id,center=null){
   o.sweepDir=e.turn%2?1:-1;o.a0=e.a-o.arc/2*o.sweepDir;o.a1=e.a+o.arc/2*o.sweepDir
  }
  if(type==='rain'){
-  if(o.layout==='glacier'){
+  if(o.layout==='cage'||o.layout==='lotus'){
+   const p=o.layout==='cage'?hero:e;
+   for(let i=0;i<effCount;i++){
+    const a=e.a+i*TAU/effCount,x=p.x+cos(a)*226,y=p.y+sin(a)*226;
+    if(hypot(x/(RX-36),y/(RY-36))<=1)o.marks.push({x,y})
+   }
+  }else if(o.layout==='glacier'){
    for(let j=0;j<effCount;j++){
     const dd=95+j*84;let x=e.x+cos(e.a)*dd,y=e.y+sin(e.a)*dd;
     const k=max(1,hypot(x/(RX-36),y/(RY-36)));o.marks.push({x:x/k,y:y/k})
@@ -5020,7 +5345,10 @@ function update(dt){
  hero.block-=dt;hero.blockWait=max(0,hero.blockWait-dt);hero.spin-=dt;hero.guaranteed-=dt;hero.chill=max(0,(hero.chill||0)-dt);
  if(hero.flash<=0)hero.trail=max(hero.hp,hero.trail-hero.max*dt*.6);
  hearts=hearts.filter(h=>{
-  if(hero.hp<hero.max&&dist(h,hero)<51){healPlayer(24);return false}return true
+  if(hero.hp>0&&hero.hp<hero.max&&dist(h,hero)<51){
+   healPlayer(24);hero.heartPulse=clock;return false
+  }
+  return true
  });
  xpOrbs=xpOrbs.filter(o=>{
   o.life-=dt;o.phase+=dt*6;
@@ -5032,7 +5360,14 @@ function update(dt){
   return o.life>0
  });
  elapsed+=dt;runTime+=dt;song(dt);
- for(let t of traps)t.active=world.type!=='ice'||(clock+t.t)%3.6>=1.9;
+ for(let t of traps){
+  if(level===3||level===4){
+   const storm=level===3,period=storm?4.6:5.8;
+   t.phase=(clock+t.t*1.55)%period;
+   t.active=t.phase>=period-(storm?.25:1.55);
+   t.warn=clamp(1-(period-(storm?.25:1.55)-t.phase)/1.08,0,1)
+  }else t.active=world.type!=='ice'||(clock+t.t)%3.6>=1.9
+ }
  advanceGate(dt);
  const actors=[hero,...enemies];
  for(let e of actors){
@@ -5159,7 +5494,9 @@ function trapArt(t){
  oval(0,0,53,32,null,metal,2);
  for(let j=0;j<16;j++){const a=j*PI/8;oval(cos(a)*51,sin(a)*30,2,1.55,bright,INK,1)}
  oval(0,0,47,27,'#150e18',world.shade,3);
- if(kind==='void'){
+ if(kind==='storm'||kind==='venom'){
+  realmTrap(t,kind==='venom')
+ }else if(kind==='void'){
   glow(0,0,96,'#bd48ff76',.69);
   at(0,0,0,1,Y);
   for(let j=0;j<4;j++){
@@ -5487,9 +5824,9 @@ const mantle36=die36(21,()=>{
  poly([-5,-4,0,-11,5,-4,0,4],'#c71523','#ffd879',1.4);
  poly([-3,-5,0,-9,0,-4],'#ffac63')
 });
-const actorScale=artScale===1?1.25:1.5;
-const heroRes=artScale===1?1.5:1.75,heroPad=layer(heroFrame.PW*heroRes,heroFrame.PH*heroRes);
-const maskPad=layer(PW*actorScale,PH*actorScale),smallMask=layer(artScale===1?448:504,artScale===1?324:365);
+const actorScale=1.25;
+const heroRes=1.25,heroPad=layer(heroFrame.PW*heroRes,heroFrame.PH*heroRes);
+const maskPad=layer(PW*actorScale,PH*actorScale),smallMask=layer(448,324);
 const patina=layer(128,128,()=>{
  const r=seed(864);
  for(let i=0;i<930;i++){
@@ -5497,7 +5834,7 @@ const patina=layer(128,128,()=>{
   line([x,y,x+r(-1,2),y-r(.5,2.6)],r()>.45?'#ffeac061':'#10081774',r(.32,1.16))
  }
 });
-const rimColors=['#fff6cc','#fff0b2','#dcfbff','#f8dcff'];
+const rimColors=['#fff6cc','#fff0b2','#dcfbff','#c4f9ff','#e2ff9a',null,null,'#f8dcff'];
 const poses=new WeakMap();
 const cycles=new Map();
 function cycleKey(e,gear,t){
@@ -6152,9 +6489,10 @@ function poseFor(e){
  const player=e===hero,monsterBody=['wolf','eye','imp','golem'].includes(e.k);
  const t=player?clock:(e.animTime??clock);
  const detail=player||e.boss||mode==='codex';
- const fps=detail?60:(e.move||e.wind>0||e.slash>0||e.enraged)?45:24;
+ const fps=detail?40:(e.move||e.wind>0||e.slash>0||e.enraged)?30:20;
  const stamp=floor(t*fps),guard=player&&e.block>0;
- const key=[stamp,player?[e.facingArt?.head,e.facingArt?.chest,e.facingArt?.hips,e.facingArt?.cloth,e.slash,e.spin,e.swingA,e.side,e.dash,e.z].join(","):0,e.phase,e.tier,e.lv,e.weapon,e.weaponLv,guard,player?e.parryAt:0,player&&e.dash>0,player&&e.slash>0?e.form:"",player&&e.finalStrike,e.wind>0,e.slash>0,e.lunge>0,e.broken>0,e.shield>0,!!e.enraged,e.hp>0,e.transition>0].join('/');
+ const qf=v=>v?round(v*32):0;
+ const key=[stamp,player?[qf(e.facingArt?.head),qf(e.facingArt?.chest),qf(e.facingArt?.hips),qf(e.facingArt?.cloth),qf(e.slash),qf(e.spin),qf(e.swingA),e.side,qf(e.dash),qf(e.z)].join(","):0,e.phase,e.tier,e.lv,e.weapon,e.weaponLv,guard,player?qf(e.parryAt):0,player&&e.dash>0,player&&e.slash>0?e.form:"",player&&e.finalStrike,e.wind>0,e.slash>0,e.lunge>0,e.broken>0,e.shield>0,!!e.enraged,e.hp>0,e.transition>0].join('/');
  let obj=poses.get(e);
  if(obj&&obj.key===key)return obj;
  const R=motion(e,t),{gear,swing,cycle}=R;
@@ -6174,8 +6512,9 @@ function poseFor(e){
  const {image,shade}=obj,old=c;
  const w=image.width,h=image.height,r=w/PW;
  c=image.getContext('2d');c.clearRect(0,0,w,h);at(OX*r,OY*r,0,r);
- if(e.boss)regalia(R);
- if(player)gladiator(R);
+ if(e.boss&&!realmActors.has(e.k))regalia(R);
+ if(realmActors.has(e.k))realmActor(R);
+ else if(player)gladiator(R);
  else if(monsterBody)monster(e.k,t,cycle,swing,R);
  else human(e.k,t,cycle,swing,false,guard,R);
  end();
@@ -6192,7 +6531,7 @@ function poseFor(e){
  }
  c.save();c.globalCompositeOperation='source-atop';
  c.globalAlpha=player?.16:.28;
- c.fillStyle=c.createPattern(patina,'repeat');c.fillRect((OX-88)*r,(OY-151)*r,176*r,162*r);
+ c.fillStyle=getPattern(patina);c.fillRect((OX-88)*r,(OY-151)*r,176*r,162*r);
  if(player||e.boss){
   c.globalAlpha=1;
   const x=OX*r,y=OY*r;
@@ -6312,6 +6651,8 @@ function weaponRibbon(radius,start,stop,width,pal,q){
 }
 function shotPalette(s){
  if(s.returned)return ['#035c84','#19d5d2','#8affff','#ffffff'];
+ if(['pollen','thorns'].includes(s.kind))return ['#452541','#a738b0','#c4ff45','#ffffa7'];
+ if(['javelin','skyfan'].includes(s.kind))return ['#0c2865','#178eff','#8fffee','#ffffff'];
  if(s.kind==='shards'||s.kind==='twin_frost')return FLAME_COLORS[1];
  if(s.kind==='gaze_nova')return FLAME_COLORS[2];
  if(['fire','ember_fan','fire_fan'].includes(s.kind))return FLAME_COLORS[0];
@@ -6408,6 +6749,30 @@ function attackTrail(e){
  }
  end()
 }
+function heartAura(u,front){
+ const lift=1-(1-u)**2,fade=easePose(u/.10)*(1-easePose((u-.4)/.6));
+ const radius=33+29*lift,cy=-6-90*u;
+ c.save();c.globalAlpha*=fade;
+ if(!front){
+  glow(0,-61,93,'#29ff8da6',1.22);
+  oval(0,-4,radius,radius*.42,'#3eff9338','#80ffb9a6',2.4);
+  glow(0,-7,91,'#61ff9596',.47)
+ }else{
+  glow(0,cy-18,72,'#33ff9557',1.1);
+  for(let i=0;i<5;i++){
+   const t=clamp((u-i*.048)/.75,0,1),side=i%2?1:-1;
+   const x=side*(32+12*sin(i*3.7+t*3)+i*4),y=-9-t*(103+(i%3)*19);
+   const size=sin(PI*t)**.55*(i%2?.84:1);
+   if(size<.05)continue;
+   at(x,y,0,size);glow(0,0,21,'#39ff99dc');
+   art('M-3 -10H3V-3H10V3H3V10H-3V3H-10V-3H-3Z','#caffdc','#138353',1.5);end()
+  }
+ }
+ const arc=new Path2D();
+ arc.ellipse(0,cy,radius,radius*.38,0,front?0:PI,front?PI:TAU);
+ paint(arc,null,'#46ff9980',6);paint(arc,null,'#baffd3cd',1.8);
+ c.restore()
+}
 function figure(e){
  const {PW,PH,OX,OY}=e===hero?heroFrame:unitFrame;
  const player=e===hero,zOff=e.z||0,x=CX+e.x,y=CY+e.y*Y-zOff,face=player?1:cos(e.a)<0?-1:1;
@@ -6419,7 +6784,9 @@ function figure(e){
  let hurt=max(0,e.flash)/.14;
  let hitS=e.hitSnap||0;
  let deathSx=1,deathSy=1;
+ const healing=player&&!fallen&&e.heartPulse!=null?(clock-e.heartPulse)/.66:1;
  at(x,y);
+ if(healing>=0&&healing<1)heartAura(healing,false);
  if(!fallen&&mode==='play')contactMotion(e);
  if(fallen){
   let side=e.side||((e.recoil||0)<0?-1:1);
@@ -6506,6 +6873,7 @@ function figure(e){
  }else c.drawImage(image,-OX,-OY,PW,PH);
  end();end();
  if(fallen)return;
+ if(healing>=0&&healing<1){at(x,y);heartAura(healing,true);end()}
  if(!fallen&&player&&e.dash>0){
   const a=e.dir,dy=sin(a)*Y;
   at(x,y-21,atan2(dy,cos(a)));
@@ -6676,6 +7044,12 @@ function warning(e){
     at(p.x-e.x,p.y-e.y,0,1,1/Y);
     c.globalAlpha=min(.94,q*3);
     oval(0,0,22*q,10*q,'#17091b92');
+    if(e.k==='tempest'||e.k==='kite'||e.k==='volt'){
+     electricArc(0,0,alt+75,clock+p.x);end();continue
+    }
+    if(e.k==='queen'||e.k==='bloom'){
+     at(0,-alt,clock*2,.88);lotus41(1);end();end();continue
+    }
     at(alt*.27,-alt,.264);
     flame(0,0,88,id,p.x,.05,.84,e.animTime);
     poly([-12,-10,0,-25,13,-12,9,7,-3,13],pal[0],pal[2],2.6);
@@ -6890,7 +7264,13 @@ function arena(){
   glow(0,0,z.r*2.1,z.col+'55');
   oval(0,0,z.r,z.r,z.col+'30',z.col,3.4);
   oval(0,0,z.r*.7,z.r*.7,null,z.col+'7a',1.8);
-  if(z.kind==='lava'){
+  if(z.kind==='venom'){
+   oval(0,0,z.r*.92,z.r*.92,'#51891299');
+   for(let j=0;j<9;j++){
+    const a=j*2.4+z.seed,u=(clock*.8+j*.243)%1;
+    oval(cos(a)*z.r*.65,sin(a)*z.r*.66-u*17,6*(1-u),6*(1-u),'#9be940bd','#e9ff9a',1)
+   }
+  }else if(z.kind==='lava'){
    for(let j=0;j<5;j++){const a=z.seed+j*1.7+sin(clock*1.7+j)*.25;oval(cos(a)*z.r*.42,sin(a)*z.r*.42,z.r*.26,z.r*.16,'#ffd05a66')}
    oval(0,0,z.r*.34+sin(clock*7+z.seed)*4,z.r*.24,'#fff2a433')
   }else if(z.kind==='ice'){
@@ -7024,7 +7404,7 @@ function arena(){
  for(let e of enemies)attackTrail(e);
  // Diegetic rotating boss authority ring under active boss (escalates with Phase 2 & 3)
  for(let b of enemies)if(b.boss&&b.hp>0&&b.spawn<=0){
-  const ph=b.phase||1,pr=86+ph*10+sin(clock*(3+ph))*6,col=level===2?'#7ef3ff':level===3?'#c77dff':level===1?'#ff7b2a':'#ffbe4d';
+  const ph=b.phase||1,pr=86+ph*10+sin(clock*(3+ph))*6,col=level===2?'#7ef3ff':level===7?'#c77dff':level===4?'#a4ff4e':level===3?'#79eaff':level===1?'#ff7b2a':'#ffbe4d';
   at(CX+b.x,CY+b.y*Y,0,1,Y);
   glow(0,0,pr*1.65,col+'44');
   oval(0,0,pr,pr,null,col+(ph>=3?'bb':'77'),ph>=3?3.4:2.4);
@@ -7074,6 +7454,43 @@ function arena(){
    oval(0,0,4.2,5.6,ret?'#b5ffff':'#d9aa4e',INK,1.8);
    oval(0,-14,3.4,2.2,'#d9aa4e',INK,1.5);oval(0,14,3.4,2.2,'#d9aa4e',INK,1.5);
    end()
+  }else if(['pollen','thorns'].includes(s.kind)){
+   const [dark,mid,hot,tip]=shotPalette(s);
+   if(s.kind==='pollen'){
+    const pulse=1+.12*sin(clock*18+s.x*.05);
+    const vg=c.createLinearGradient(-44,0,4,0);vg.addColorStop(0,mid+'00');vg.addColorStop(1,hot+'88');
+    const wake=new Path2D();wake.moveTo(-42,0);wake.quadraticCurveTo(-16,-rr*.7,2,-rr*.32);wake.lineTo(2,rr*.32);wake.quadraticCurveTo(-16,rr*.7,-42,0);wake.closePath();
+    paint(wake,vg);
+    at(0,0,clock*9);
+    for(let i=0;i<6;i++){const a=i*TAU/6;oval(cos(a)*rr*.72,sin(a)*rr*.72,3.4,2.4,hot,INK,1.2,a)}
+    end();
+    oval(0,0,rr*.78*pulse,rr*.78*pulse,mid,INK,2);
+    oval(0,0,rr*.46*pulse,rr*.46*pulse,hot);
+    oval(-1,-1,rr*.22,rr*.22,tip)
+   }else{
+    const tg=c.createLinearGradient(-46,0,6,0);tg.addColorStop(0,dark+'00');tg.addColorStop(1,mid+'b8');
+    const wake=new Path2D();wake.moveTo(-46,0);wake.lineTo(-8,-rr*.42);wake.lineTo(-4,0);wake.lineTo(-8,rr*.42);wake.closePath();
+    paint(wake,tg);
+    for(const sd of [-1,1]){
+     const barb=new Path2D();barb.moveTo(2,sd*2);barb.lineTo(-10,sd*(rr*.96));barb.lineTo(-14,sd*(rr*.38));barb.closePath();
+     paint(barb,mid,INK,1.6)
+    }
+    const stem=new Path2D();stem.moveTo(20,0);stem.lineTo(-4,-rr*.48);stem.lineTo(-20,0);stem.lineTo(-4,rr*.48);stem.closePath();
+    paint(stem,dark,INK,2);
+    line([-15,0,16,0],hot,2.2);
+    oval(4,0,3.2,2.2,tip)
+   }
+  }else if(['javelin','skyfan'].includes(s.kind)){
+   const [dark,mid,hot,tip]=shotPalette(s),flick=sin(clock*32+s.x*.1)*3.2;
+   const jg=c.createLinearGradient(-64,0,8,0);jg.addColorStop(0,mid+'00');jg.addColorStop(.55,mid+'78');jg.addColorStop(1,hot+'e6');
+   const wake=new Path2D();wake.moveTo(-64,0);wake.lineTo(-10,-rr*.44);wake.lineTo(-4,0);wake.lineTo(-10,rr*.44);wake.closePath();
+   paint(wake,jg);
+   line([-46,flick,-30,-flick*.8,-14,flick*.5,2,0],tip,1.8);
+   line([-38,0,12,0],INK,6.4);line([-37,0,11,0],dark,3.2);
+   poly([-7,-3.6,3,-3.6,3,3.6,-7,3.6],ret?'#a8ffff':'#ffe584',INK,1.4);
+   const head=new Path2D();head.moveTo(25,0);head.lineTo(1,-rr*.66);head.lineTo(6,0);head.lineTo(1,rr*.66);head.closePath();
+   paint(head,hot,INK,2);
+   line([5,0,22,0],tip,1.9)
   }else if(s.kind==='shards'||s.kind==='twin_frost'){
    const fHi=ret?'#e8ffff':'#e4fbff',fMid=ret?'#5ee8ff':'#86d8f5',fLo=ret?'#249bb8':'#4593bf';
    const cg=c.createLinearGradient(-56,0,-2,0);
@@ -7564,7 +7981,7 @@ function introPanel(){
  brush(720,588,1270,80,'#28161be6');
  label('BOSS MEKANİĞİ',720,572,16,GOLD,'center',3,3);
  label(world.bossMechanic,720,601,20,'#ffe3ba','center',.15);
- label('Turkuaz Zincir Mührü’nün üzerinden atıl. Yakındaki düşmanları çek, mermileri temizle.',720,660,20,'#91ffef','center',.25);
+ label(level===4?'Zehir çiçekleri açılırken üzerlerinden atlayabilirsin.':'Turkuaz mührün üzerinden atıl. Yakındaki düşmanları çek, mermileri temizle.',720,660,20,'#91ffef','center',.25);
  label(gpActive?padName(0)+' ile başla':touchUI?'Başlamak için dokun':'Başlamak için tıkla veya Enter / Space tuşuna bas',720,715,18,GOLD,'center',1);
  target(720,405,W,H,()=>{mode='play';nextWave()});
 }
@@ -7599,9 +8016,9 @@ function rewardPanel(){
  const ready=rewardUnlocked(),full=selectedCard>=0,ok=canConfirm();
  const upcoming=gameMode==='endless'||wave===world.waves.length;
  rect(0,0,W,H,grad(0,0,0,H,'#0e0712cc','#170d16a8','#0b070fd9'));
- label(bossReward?upper(world.boss)+'   •   '+roman[level]+'. ZİNCİR KIRILDI':(gameMode==='endless'?'SONSUZ ARENA':'BÖLÜM '+roman[level])+'    •    '+(gameMode==='endless'?endlessWave:wave)+'. DALGA TAMAMLANDI',720,37,18,GOLD,'center',2.4);
+ label(bossReward?upper(world.boss)+'   •   '+roman[level]+'. EVREN TAMAMLANDI':(gameMode==='endless'?'SONSUZ ARENA':'BÖLÜM '+roman[level])+'    •    '+(gameMode==='endless'?endlessWave:wave)+'. DALGA TAMAMLANDI',720,37,18,GOLD,'center',2.4);
  if(bossReward){
-  const text=(chainUnlocked?'YETENEK AÇILDI  •  ':'YETENEK  •  ')+SKILLS[level][0]+(awardedWeapon?'      /      YENİ SİLAH  •  '+WEAPONS[awardedWeapon].short:'');
+  const text=[newSkill>=0?'YETENEK AÇILDI  •  '+SKILLS[newSkill][0]:'',awardedWeapon?'YENİ SİLAH  •  '+WEAPONS[awardedWeapon].short:''].filter(Boolean).join('    /    ')||'EFSANEVİ KART ÖDÜLÜ';
   brush(720,185,700,46,'#421d14e6');label(text,720,185,20,GOLD,'center',1)
  }
  label(bossReward?'BOSS ÖDÜLÜ':'GÜCÜNÜ SEÇ',720,86,51,bossReward?GOLD:CREAM,'center',3);
@@ -7675,7 +8092,7 @@ function rewardPanel(){
  label(gpActive?'Yön tuşlarıyla gez   •   '+padName(0)+' seç   •   '+padName(5)+' öneri   •   '+padName(1)+' geri al   •   '+padName(3)+' onayla':
   touchUI?'Seçmek için karta, devam etmek için Onayla’ya dokun.':
   'Tıkla veya 1–'+choices.length+' ile seç    •    Backspace ile geri al    •    Enter ile onayla',720,766,18,'#e6c499','center',.4);
- label(bossReward?(level===3?'SONSUZ ARENA’YA GEÇERSEN SEÇTİĞİN KARTI YANINDA GÖTÜRÜRSÜN':'SIRADA  •  '+upper(CHAPTERS[level+1].name)):'SIRADA  •  '+(upcoming?upper(world.boss):(wave+1)+'. DALGA'),720,791,14,GOLD,'center',1.3);
+ label(bossReward?(chapterEnd(level)?'SONSUZ ARENA’YA GEÇERSEN SEÇTİĞİN KARTI YANINDA GÖTÜRÜRSÜN':'SIRADA  •  '+upper(CHAPTERS[level+1].name)):'SIRADA  •  '+(upcoming?upper(world.boss):(wave+1)+'. DALGA'),720,791,14,GOLD,'center',1.3);
 }
 function modal(){
  if(mode==='playmenu'){playMenuPanel();return}
@@ -7699,7 +8116,7 @@ function modal(){
    ['Zıpla','Havadayken saldırarak yere çök'],
    ['Savuştur','Altın kalkanı gördüğünde darbeyi yansıt'],
    ['Öfke / Değiş','Öfke patlaması / yedek silahla geçiş saldırısı'],
-   ['Alt sıradaki 4 simge','Girdap • Zincir • Meteor • Zaman Kır'],
+   ['Alt sıradaki simgeler','Açılan yetenekleri kullan'],
    ['Sağ üst','Duraklat • Tam ekran • Ses']
   ]:helpTab===1?[
    ['Sol / sağ analog','Hareket et / nişan al • Nişanı bırakırsan en yakın hedef'],
@@ -7707,7 +8124,7 @@ function modal(){
    [padName(0)+' / '+padName(1),'Sıçra / atıl • Menüde onayla / geri dön'],
    [padName(4)+' / '+padName(3),'Savuştur / silah değiştir • '+padName(5)+' ile atıl'],
    [padName(6),'Öfke patlaması'],
-   ['Yön tuşları','↑ Girdap    ↓ Zincir    ← Meteor    → Zaman Kır'],
+   ['Yön tuşları','Açılan yetenekler    ↑  ↓  ←  →'],
    [padName(9)+' / '+padName(8),'Duraklat veya devam et / kontrolleri göster'],
    ['Kart seçimi',padName(0)+' seç   •   '+padName(1)+' geri al   •   '+padName(5)+' öneri   •   '+padName(3)+' onayla']
   ]:[
@@ -7717,13 +8134,13 @@ function modal(){
    ['Space','Sıçra (tuzaktan kaç, havada tıkla çöküş)'],
    ['Q • Savuştur','Altın uyarılı darbe veya mermiyi yansıt'],
    ['E / F','Öfke patlaması / yedek silahla geçiş saldırısı'],
-   ['1 2 3 4','Yetenekler: Girdap • Zincir • Meteor • Zaman Kır'],
+   ['1 2 3 4','Açılan yetenekleri kullan'],
    ['Esc / P • Enter','Duraklat / Menülerde onayla • M: Sessiz']
   ];
   rows.forEach(([k,v],i)=>{
    const y=258+i*41;label(k,610,y,20,GOLD,'right',.6);label(v,642,y,20,CREAM,'left',.2)
   });
-  label('Her kırılan zincir kalıcı bir yetenek açar. Altın saldırıyı son anda savuştur, açık gardı değerlendir.',720,643,18,GOLD,'center',.2);
+  label('Açılan yetenekler savaş ekranına otomatik olarak eklenir.',720,643,18,GOLD,'center',.2);
   label('Turkuaz mührün üzerinden atıl. En yakın 3 düşmanın gardını açıp onları çek ve yakındaki mermileri sil.',720,588,18,'#91ffef','center',.2);
   label('Mühürler 11 sn sonra birlikte yenilenir. Savunmasız bossların denge çubuğu %15 ilerler.',720,616,18,'#91ffef','center',.2);
 
@@ -7754,7 +8171,7 @@ function modal(){
     oval(px,py,2.8,2.8,j%2?'#fff6c8':'#ffbf48')
    }
    c.restore();
-   label('BÖLÜM '+roman[level]+' TAMAMLANDI  •  ZİNCİR '+(level+1)+'/4 KIRILDI',720,118,22,'#f2cfa8','center',3.2);
+   label('BÖLÜM '+roman[level]+' TAMAMLANDI',720,118,22,'#f2cfa8','center',3.2);
    label('SİLAH AÇILDI!',720,180,54,GOLD,'center',2.6);
    divider(218);
    // Gleaming weapon crest
@@ -7777,7 +8194,8 @@ function modal(){
   }else{
    label('BÖLÜM '+roman[level]+' TAMAMLANDI',720,289,28,GOLD,'center',5);divider(338);
    label(upper(world.name),720,414,86,CREAM,'center',3);
-   label('Azami canının %25’i kadar iyileştin.',720,516,28,GOLD);
+   label(newSkill>=0?SKILLS[newSkill][0]+' AÇILDI   •   '+upper(CHAPTERS[level+1].name)+' SENİ BEKLİYOR':'Azami canının %25’i kadar iyileştin.',720,516,26,GOLD);
+   button('DEVAM ET',720,649,goNext,284);
   }
   target(720,405,W,H,goNext);
   return
@@ -7811,8 +8229,8 @@ function modal(){
  }
  let win=mode==='win';
  if(win){glow(720,355,503,'#ff982533');sparks();crossed(720,118,1.8,GOLD)}
- label(win?'DÖRT ZİNCİR KIRILDI • '+currentRank():gameMode==='endless'?'SONSUZ ARENA • DALGA '+endlessWave:roman[level]+'   •   '+upper(world.name)+'  •  ZİNCİR '+meta.chains+'/4',720,192,26,GOLD,'center',3);
- label(win?'ÖZGÜRSÜN':'DÜŞTÜN',720,292,win?112:92,win?GOLD:'#ff5431','center',5,6);divider(374);
+ label(win?'ZAFER • '+currentRank():gameMode==='endless'?'SONSUZ ARENA • DALGA '+endlessWave:roman[level]+'   •   '+upper(world.name)+'  •  DALGA '+wave,720,192,26,GOLD,'center',3);
+ label(win?(level===4?'BABİL DÜŞTÜ':'ÖZGÜRSÜN'):'DÜŞTÜN',720,292,win?94:92,win?GOLD:'#ff5431','center',5,6);divider(374);
  label('SKOR  '+score+'  •  SV. '+hero.level+'  •  LEŞ  '+kills,720,428,25,CREAM);
  if(!win&&gameMode==='campaign'){
   const duel=bossWave(),action=duel?"BOSS'TAN TEKRAR DENE":wave+'. DALGADAN TEKRAR DENE';
@@ -7823,7 +8241,7 @@ function modal(){
   label(gpActive?padName(0)+' Tekrar dene   •   '+padName(2)+' Yeni oyun   •   '+padName(1)+' Ana menü':touchUI?'':'Enter / R   •   Tekrar dene',720,741,18,GOLD);
   return
  }
- label(win&&victoryGift?victoryGift.name+' ile Sonsuz Arena’ya geçebilirsin.':win?'Evren Yargıcı düştü. Artık hiçbir tanrının kölesi değilsin.':'Yeni bölümle tekrar dene, silahını ve güçlerini geliştir!',720,486,22,GOLD);
+ label(win&&victoryGift?(level===4?'VI • Ölüler Diyarı yakında.  ':'')+victoryGift.name+' ile Sonsuz Arena’ya geçebilirsin.':win?'Evren Yargıcı düştü. Artık hiçbir tanrının kölesi değilsin.':'Yeni bölümle tekrar dene, silahını ve güçlerini geliştir!',720,486,22,GOLD);
  button('YENİ BÖLÜM',550,582,()=>fresh('campaign'),320);
  const oRt=target(910,582,250,62,()=>win?fresh('endless'):(gameMode==='endless'?fresh('endless'):retry()));
  poly([792,552,1028,552,1022,612,786,612],oRt?'#7d231c':'#2e181ee8',oRt?GOLD:'#b57a51',2.5);
@@ -7834,6 +8252,7 @@ function modal(){
 // 4-tab Kodeks (REHBER): Boss Tactics, Enemy Types, 3 Boon Paths, Weapon Comparison
 let codexTab=0,bookIndex=0,bookTime=0,bookUnits=[],bookPhase=1;
 const ENEMY_TIPS={
+ volt:'Yana atıl ve dönüşte vur.',kite:'Mızrakları geri yansıt.',thorn:'Orağın dışına çıkıp vur.',bloom:'Tohum yere düşmeden kaç.',
  spear:'Altın uyarıda kalkan savuşturması yap; yandan sar.',
  axe:'Geniş biçmede geri atıl, toparlanmasında saldır.',
  imp:'Patlama öncesi uzaklaş; şişince hemen geri çekil.',
@@ -7844,7 +8263,9 @@ const ENEMY_TIPS={
  eye:'Mermi yağmurunda çemberi dönerek kaçın.'
 };
 function loadBookChapter(i){
- bookIndex=(i+CHAPTERS.length)%CHAPTERS.length;bookTime=0;bookPhase=1;
+ const step=i<bookIndex?-1:1;
+ bookIndex=(i+CHAPTERS.length)%CHAPTERS.length;
+ while(CHAPTERS[bookIndex].planned)bookIndex=(bookIndex+step+CHAPTERS.length)%CHAPTERS.length;bookTime=0;bookPhase=1;
  const w=CHAPTERS[bookIndex];
  bookUnits=[...w.foes.flatMap(k=>[1,3,5].map(j=>({k,lv:chapterStart[bookIndex]+j,tier:j===5?2:0}))),
   {k:w.lord,lv:chapterStart[bookIndex]+6,boss:true,tier:3}];
@@ -7886,13 +8307,17 @@ function bookArt(){
   at(0,-6,0,scale,scale);c.drawImage(image,-OX,-OY,PW,PH);end();end()
  };
  if(codexTab===0){
-  CHAPTERS.forEach((v,i)=>tab(roman[i]+'  '+upper(v.name),224+i*330,192,304,40,i===bookIndex,()=>{loadBookChapter(i);sound('click')},'cb_'+i));
+  CHAPTERS.forEach((v,i)=>{
+   const x=224+(i%4)*330,y=183+42*floor(i/4);
+   if(v.planned)label(roman[i]+'  '+upper(v.name)+'  •  YAKINDA',x,y,15,'#a59487','center',.5);
+   else tab(roman[i]+'  '+upper(v.name),x,y,304,34,i===bookIndex,()=>{loadBookChapter(i);sound('click')},'cb_'+i)
+  });
   show(bookUnits[6],6,435,584,1.51,w.trim);
   at(980,415);
   poly([-300,-172,300,-172,292,188,-306,188],'#1a1019e0',w.trim+'aa',2.2);
   label(upper(w.boss),-268,-132,36,CREAM,'left',1.8);
   label('BÖLÜM '+roman[bookIndex]+'  •  '+w.bossTitle,-268,-94,17,w.trim,'left',1.2);
-  label('CAN: '+w.hp+'  •  ÖDÜL: '+(w.unlockWeapon?WEAPONS[w.unlockWeapon].short:'ÖZGÜRLÜK'),-268,-64,15,GOLD,'left',.8);
+  label('CAN: '+w.hp+'  •  ÖDÜL: '+(w.unlockWeapon?WEAPONS[w.unlockWeapon].short:'EFSANEVİ KART'),-268,-64,15,GOLD,'left',.8);
   line([-268,-40,268,-40],'#66423a',1.8);
   label('FAZ SALDIRISI',-268,-10,14,'#d8b38a','left',1.5);
   label(attacks[duelPattern(w.lord)[bookPhase][0]].name,-268,20,24,w.trim,'left',1.2);
@@ -7906,14 +8331,14 @@ function bookArt(){
   brush(720,742,1260,48,'#2e1a22e0');
   label(gpActive?padName(4)+' / '+padName(5)+' sekme   •   Yön tuşlarıyla bölüm ve faz değiştir   •   '+padName(1)+' geri':touchUI?'Bölüme ve incelemek istediğin faza dokun':'Ok tuşlarıyla bölüm değiştir  •  Esc ile ana menü',720,742,16,'#e2c49e','center',.6);
  }else if(codexTab===1){
-  const list=['spear','axe','imp','mage','wolf','guard','shade','eye'];
+  const list=CHAPTERS.flatMap(ch=>ch.foes);
   list.forEach((k,i)=>{
-   const colI=i%4,rowI=floor(i/4),x=216+colI*336,y=318+rowI*272;
+   const colI=i%6,rowI=floor(i/6),x=148+colI*229,y=318+rowI*272;at(x,y,0,.70,1);
    const chIdx=CHAPTERS.findIndex(ch=>ch.foes.includes(k)),tc=chIdx>=0?CHAPTERS[chIdx].trim:GOLD;
-   poly([x-154,y-126,x+154,y-126,x+148,y+118,x-148,y+118],'#1a1019e0',tc+'88',1.8);
+   poly([-154,-126,154,-126,148,118,-148,118],'#1a1019e0',tc+'88',1.8);end();
    const u={k,lv:chIdx>=0?chapterStart[chIdx]+1:1,tier:0};
    show(u,i,x-6,y+32,k==='mage'?.64:k==='wolf'?.9:k==='eye'?.82:.69,tc);
-   label(upper(ENEMY_KITS[k].title),x,y-106,19,CREAM,'center',1);
+   label(upper(ENEMY_KITS[k].title),x,y-106,15,CREAM,'center',1);
    label('BÖLÜM '+(chIdx>=0?roman[chIdx]:'I')+'  •  HIZ '+stats[k][1],x,y+52,13,tc,'center',.8);
    const tip=ENEMY_TIPS[k]||'',tw=tip.split(' ');let l1='',l2='';
    for(const wd of tw){if((l1+' '+wd).length<=28)l1=l1?l1+' '+wd:wd;else l2=l2?l2+' '+wd:wd}
@@ -8023,13 +8448,19 @@ function render(){
   rect(0,0,x,h,'#0e0b10');rect(w-x,0,x,h,'#0e0b10');
   rect(0,0,w,y,'#0e0b10');rect(0,h-y,w,y,'#0e0b10')
  }
- c.setTransform(view*dpr,0,0,view*dpr,left*dpr,topY*dpr);c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
+ c.setTransform(view*dpr,0,0,view*dpr,left*dpr,topY*dpr);
+ c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
  targets=[];hovering=false;hoverKey='';
  if(mode==='codex')bookArt();else if(mode==='menu'||mode==='playmenu'||mode==='load'||!hero||((mode==='help'||mode==='settings')&&previous==='menu'))menuScene();else arena();
+ // Reset canvas transform & blend state before drawing HUD, Pause/modals, or corner icons so world transforms can never leak.
+ c.setTransform(view*dpr,0,0,view*dpr,left*dpr,topY*dpr);
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';
  if(mode==='menu'){homePanel();
- }else if(mode==='play'){c.restore();c.save();hud()}else if(mode==='dying'){
+ }else if(mode==='play'){hud()}else if(mode==='dying'){
   if(deathTime>2.08){c.save();modal();c.restore();targets=[];hoverKey='';hovering=false}
  }else if(mode!=='codex')modal();
+ c.setTransform(view*dpr,0,0,view*dpr,left*dpr,topY*dpr);
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';
  // Quick Corner Icons: Top-right Fullscreen & Audio toggle
  if(mode!=='dying'){if(hasFull())utility(1300,'full',fullscreen);utility(1384,'audio',toggleMute)}
  // Subtle version number bottom-right
